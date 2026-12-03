@@ -660,13 +660,13 @@ the default branch's code.
 
 - Run the full profile (`full-ci`) and fix what it finds: valgrind, ASan,
   every platform leg, `nosuggests`, `nold`, cran-special.
-- Dispatch gctorture at step 20 on the branch; fix it and any open
+- Dispatch gctorture at step 100 on the branch; fix it and any open
   `gctorture` issue.
 
 **Exit criteria.**
 
 - A full-profile run green on the pull request, a dispatched one green on
-  the merge commit, and a dispatched step-20 gctorture run green on the
+  the merge commit, and a dispatched step-100 gctorture run green on the
   pull request's last commit.
 
 **Design.** [§12](design.md#12-acceptance-criteria-for-v010).
