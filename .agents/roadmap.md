@@ -674,7 +674,13 @@ the default branch's code.
 turned them on. They are on now. Without Suggests, `tests/testthat.R`
 ended R CMD check with an ERROR at `library(testthat)`; it now runs only
 when testthat is installed. The valgrind finding on this issue was fixed
-in #27. The mutation survivors (run 47729252004, 686 of 1429 under
+in #27. The first full run on this stage's pull request found two more.
+rcnst failed the interrupt test's timing (0.59 s against 0.61 s): the
+interrupted solve began on the reference solve's garbage, so a collection
+landed before the first interrupt check; both are now timed after a
+`gc()`. ubsan (clang) timed out at 60 minutes building rxode2's
+dependencies from source, before the suite ran, and was re-run. The
+mutation survivors (run 47729252004, 686 of 1429 under
 `tests/c` alone, which does not run the R suite) go to the Review stage
 with the other test gaps.
 
