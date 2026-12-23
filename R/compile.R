@@ -110,6 +110,12 @@ parse_stmt <- function(e, st) {
   if (is_call_to(e, "if")) {
     then <- parse_block(e[[3]], st)
     els <- if (length(e) == 4) parse_block(e[[4]], st) else list()
+    # linCmt() expands at the top level only: below an if its equations
+    # would hold on one path, which no closed form solves.
+    if (any(vapply(c(then, els), function(n) n$kind == "lincmt", NA))) {
+      abort_compile("linCmt()", st, "linCmt() inside an if",
+                    "name <- linCmt() at the top level of the model")
+    }
     return(list(list(kind = "if", cond = check_expr(e[[2]], st), then = then,
                      els = els, st = st)))
   }
@@ -422,10 +428,11 @@ expr_kind <- function(x, kinds) {
   )
 }
 
-# A derivative the model writes, not one linCmt() generated.
+# A derivative the model writes, not one linCmt() generated, at any depth.
 has_user_deriv <- function(nodes) {
   for (n in nodes) {
     if (n$kind == "deriv" && !isTRUE(n$st$generated)) return(TRUE)
+    if (n$kind == "if" && (has_user_deriv(n$then) || has_user_deriv(n$els))) return(TRUE)
   }
   FALSE
 }
@@ -744,7 +751,7 @@ compile_model <- function(model, opts = list()) {
   locals <- setdiff(assigned_names(nodes), states)
   clash <- intersect(assigned_names(nodes), states)
   if (length(clash)) {
-    n <- Find(function(n) n$kind %in% c("assign") && n$name %in% clash, nodes)
+    n <- Find(function(n) clash[1] %in% assigned_names(list(n)), nodes)
     abort_compile(paste(clash[1], "<-"), n$st,
                   paste0("an assignment to the compartment `", clash[1], "`"),
                   paste0("d/dt(", clash[1], ") or ", clash[1], "(0)"))

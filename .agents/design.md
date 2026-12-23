@@ -540,6 +540,9 @@ Details decided when the compiler was built (2026-11-15, Stage 3):
   A parameter of `linCmt()` assigned again after the call is a compile
   error (2026-12-23, #52: the closed form reads the last value, the
   expanded equations the value at the call, so they would differ).
+  `linCmt()` is written at the top level only, never inside an `if`
+  (2026-12-23, #53: on one path its compartments would have no
+  equations), and a `d/dt()` inside an `if` is a derivative like any other.
 - **`pre`** holds lags, bioavailabilities, rates, durations and initial
   amounts, which may depend on parameters and covariates but not on a
   compartment or on time.

@@ -79,3 +79,16 @@ test_that("a linCmt() parameter assigned after linCmt() is refused (#52)", {
   got <- pmx_ode_solve(m, pmx_ode_events(amt = 100, cmt = "central", time = 1:2))
   expect_equal(got$central, 100 * exp(-0.1 * 1:2), tolerance = 1e-13)
 })
+
+test_that("linCmt() inside an if is refused (#53)", {
+  err <- expect_compile_error(
+    "cl <- 1\nv <- 10\nd/dt(x) <- -x\nif (a > 0) cp <- linCmt() else cp <- 7",
+    "linCmt()", "name <- linCmt()"
+  )
+  expect_identical(err$line, 4L)
+  expect_compile_error("cl <- 1\nv <- 10\nif (a > 0) {\n  cp <- linCmt()\n}", "linCmt()")
+  # The same top-level-only search found an assignment to a compartment
+  # inside an if but not its statement.
+  err <- expect_compile_error("d/dt(x) <- -k * x\nif (a > 0) x <- 2", "x <-", "x(0)")
+  expect_identical(err$line, 2L)
+})
