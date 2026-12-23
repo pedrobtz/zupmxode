@@ -59,6 +59,13 @@ seeds <- list(one_cpt = hb_one_cpt()$ir, branches = hb_branches()$ir,
               math_tails = ir_asm(list(rhs = math_tails), nout = c(rhs = 1)),
               pow_tails = ir_asm(list(rhs = pow_tails), nout = c(rhs = 1)),
               ops_all = ops_all)
+# A compiled model, which has the solver's shape, and a copy whose rhs
+# declares 20 outputs for its one state, which does not (#45).
+compiled <- pmx_ode_model("d/dt(central) <- -k * central")$ir
+seeds$solver_shape <- compiled
+misshaped <- compiled
+misshaped$code[6L + 3L * (rhs_at - 1L) + 2L] <- 20L
+seeds$solver_misshaped <- misshaped
 # Refusals, each a copy of ops_all with one word broken: a count in the
 # header, a block's register count, an opcode, and a jump backwards.
 for (k in names(refusals)) {

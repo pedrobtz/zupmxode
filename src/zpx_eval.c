@@ -112,6 +112,9 @@ static void set_blocks(zpx_blocks *b, const zpx_lowered *l, const zpx_model *m) 
 zupmxode_arena *zpx_arena_new(const zupmxode_model *m, const zupmxode_subject *const *s, int n,
                               int borrow) {
   if (m == NULL || s == NULL) return NULL;
+  /* A model whose blocks do not have the solver's shape gets no arena, so
+   * no zupmxode_subject_eval() can run it (#45). */
+  if (zpx_ir_check_solver(&m->dims, NULL) != ZPX_IR_OK) return NULL;
   zupmxode_arena *a = calloc(1, sizeof(*a));
   if (a == NULL) return NULL;
   a->model = m;

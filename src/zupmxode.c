@@ -16,6 +16,7 @@ SEXP zpx_ir_verify_r(SEXP, SEXP);
 SEXP zpx_model_new(SEXP, SEXP, SEXP);
 SEXP zpx_test_unwind(SEXP, SEXP, SEXP);
 SEXP zpx_model_valid(SEXP);
+SEXP zpx_model_check_solver(SEXP);
 SEXP zpx_model_tier(SEXP);
 SEXP zpx_live_models(void);
 SEXP zpx_tiers(void);
@@ -39,6 +40,7 @@ static const R_CallMethodDef call_methods[] = {
   {"zpx_model_new", (DL_FUNC) &zpx_model_new, 3},
   {"zpx_test_unwind", (DL_FUNC) &zpx_test_unwind, 3},
   {"zpx_model_valid", (DL_FUNC) &zpx_model_valid, 1},
+  {"zpx_model_check_solver", (DL_FUNC) &zpx_model_check_solver, 1},
   {"zpx_model_tier", (DL_FUNC) &zpx_model_tier, 1},
   {"zpx_live_models", (DL_FUNC) &zpx_live_models, 0},
   {"zpx_tiers", (DL_FUNC) &zpx_tiers, 0},

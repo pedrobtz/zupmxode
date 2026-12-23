@@ -67,7 +67,7 @@ pmx_ode_subjects <- function(model, data, eta = NULL) {
   }, 0L)
   opts <- solve_options(model)
   lc <- if (model$class == "closed-form") lincmt_spec(model) else rep(-1L, 10L)
-  ptr <- model_ptr(model)
+  ptr <- model_solver_ptr(model)
   ids <- unique(rec$id)
   subs <- lapply(ids, function(id) {
     i <- which(rec$id == id)

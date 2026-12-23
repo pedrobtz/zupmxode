@@ -63,7 +63,8 @@ One row per boundary the package crosses. An oracle knows the answer:
 | Boundary                         | Oracle                                                         | Carried by |
 | -------------------------------- | -------------------------------------------------------------- | ---------- |
 | serialised IR                    | round trip; altered or truncated IR refused by the verifier    | tests/testthat/test-ir-serialise.R |
-| serialised IR                    | an accepted IR touches only its declared arrays (ASan)         | tests/fuzz/fuzz_ir_verify.c |
+| serialised IR                    | an accepted IR touches only its declared arrays (ASan), and one with the solver's shape only the buffers the solver gives it | tests/fuzz/fuzz_ir_verify.c |
+| serialised IR                    | a block whose output length is not the solver's buffer, or names whose lengths are not the header's, refused before a solve, per block | tests/testthat/test-ir-verify.R |
 | lowering to MIR, two tiers       | native and interpreter give identical doubles                  | tests/testthat/test-tiers.R |
 | lowering to MIR, two tiers       | the reference evaluator, and R's arithmetic on the same inputs | tests/testthat/test-tiers.R |
 | lowering to MIR, two tiers       | a failed lowering: the interpreter's doubles under auto, an error naming the block asked for native (the C status mocked: MIR fails only on a bug, or out of memory, which the alloc-failure sweep reaches) | tests/testthat/test-tiers.R |

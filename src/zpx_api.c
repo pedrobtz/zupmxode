@@ -69,6 +69,8 @@ SEXP zpx_subject_new(SEXP model, SEXP time, SEXP evid, SEXP amt, SEXP cmt, SEXP 
                      SEXP counts, SEXP s_method, SEXP s_opts, SEXP s_lc) {
   zpx_model *m = zpx_model_get(model);
   if (m == NULL) Rf_error("the model has no code: it was saved and not restored");
+  if (zpx_ir_check_solver(&m->dims, NULL) != ZPX_IR_OK)
+    Rf_error("%s", zpx_ir_error_message(ZPX_IR_E_SHAPE));
   int n = (int) XLENGTH(time), npar = m->dims.npar;
   if (XLENGTH(kind) != npar || XLENGTH(index) != npar || TYPEOF(kind) != INTSXP ||
       TYPEOF(index) != INTSXP)

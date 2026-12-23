@@ -360,6 +360,19 @@ void zpx_solve_subject(const zpx_blocks *b, const zpx_solve_opts *o, zpx_record 
       return;
     }
   }
+  if (method == ZPX_M_CLOSED) {
+    /* The spec comes from R's copy of the model, which a saved model
+     * altered on disk can change apart from the IR: its capture indices
+     * index cap (ncap doubles) and its compartments y (ny), so both are
+     * checked before either is read (#69). */
+    int fits = o->lc[0] >= 1 && o->lc[0] <= 3 && o->lc[0] + (o->lc[1] != 0) <= ny;
+    for (int j = 3; j < 10 && fits; j++) fits = o->lc[j] >= -1 && o->lc[j] < ncap;
+    if (!fits) {
+      res->error = ZPX_SOLVE_E_SOLVER;
+      res->message = "the closed form's compartments or outputs are not the model's";
+      return;
+    }
+  }
   if (method == ZPX_M_EXPM && ny > ZPX_SOLVE_LINEAR_MAX) {
     res->error = ZPX_SOLVE_E_SOLVER;
     res->message = "too many compartments for the matrix exponential";

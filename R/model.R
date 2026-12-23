@@ -102,6 +102,27 @@ model_ptr <- function(m) {
   ptr
 }
 
+# The model's code for a solve or a prepared subject: model_ptr(), with
+# the blocks' shapes the solver needs (#45) and the names R keeps beside
+# the IR the lengths it declares (#69), both of which a saved model
+# altered on disk can break (D18).
+model_solver_ptr <- function(m, call = NULL) {
+  ptr <- model_ptr(m)
+  v <- .Call(zpx_model_check_solver, ptr)
+  if (v$status != "ok") abort_ir(v, call)
+  d <- ir_dims(m$ir)
+  lens <- c(states = length(m$states), params = length(m$params),
+            captures = length(m$captures))
+  want <- c(states = d$ny, params = d$npar, captures = d$nout[["post"]])
+  bad <- names(lens)[lens != want]
+  if (length(bad)) {
+    pmx_abort("pmx_ode_error_ir", paste0(
+      "Invalid model: its ", bad[1], " are ", lens[[bad[1]]], " names for the IR's ",
+      want[[bad[1]]], "."), block = NA_character_, insn = NA_integer_, call = call)
+  }
+  ptr
+}
+
 # Block `block` of m, once: list(out, work).
 model_eval <- function(m, block, t = 0, y = double(), par = double(),
                        work = NULL) {

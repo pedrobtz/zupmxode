@@ -129,7 +129,7 @@ pmx_ode_solve <- function(model, events, params = double()) {
   plain <- subject_method(model, opts, list(evid = 0L, cmt = 1L))
   methods <- rep(plain, length(ids))
   if (any(off)) methods[off] <- subject_method(model, opts, list(evid = 2L, cmt = -1L))
-  res <- .Call(zpx_solve_all, model_ptr(model), model$ir$code, model$ir$consts,
+  res <- .Call(zpx_solve_all, model_solver_ptr(model), model$ir$code, model$ir$consts,
                rec$time, rec$evid, rec$amt, rec$cmt, rec$rate, rec$dur, rec$ii,
                rec$addl, rec$ss, as.integer(start), as.double(par),
                unname(method_codes[methods]),

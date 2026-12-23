@@ -63,6 +63,10 @@ SEXP zpx_solve_all(SEXP x, SEXP code, SEXP consts, SEXP time, SEXP evid, SEXP am
                    SEXP method, SEXP s_opts, SEXP s_lc, SEXP s_threads) {
   zpx_model *m = zpx_model_get(x);
   if (m == NULL) Rf_error("the model has no code: it was saved and not restored");
+  /* R/model.R raised the classed error already; this is the C side's own
+   * guard, as the blocks write into buffers sized from ny and nwork. */
+  if (zpx_ir_check_solver(&m->dims, NULL) != ZPX_IR_OK)
+    Rf_error("%s", zpx_ir_error_message(ZPX_IR_E_SHAPE));
   R_xlen_t nrec = XLENGTH(time);
   int nsub = (int) XLENGTH(start) - 1;
   int ny = m->dims.ny, npar = m->dims.npar, ncap = m->dims.block[ZPX_POST].nout;

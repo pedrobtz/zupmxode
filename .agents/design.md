@@ -219,6 +219,23 @@ count: 10^6 instructions and 65,536 registers per block, 65,536 states,
 parameters, work slots and outputs, 10^6 constants. A saved IR is
 verified again before it is lowered.
 
+**The solver's shape** (decided 2026-12-23, #45, #69). The verifier
+bounds each block's stores by the block's own `nout`, but the solver
+sizes the buffers it passes from `ny` and `nwork`: `pre` writes 5 values
+per state, `rhs` one derivative per state, `ivl` into `work` itself, and
+`err` never runs. So an IR that verified could write past them. Every
+entry that solves (`pmx_ode_solve()`, `pmx_ode_subjects()`, and the C
+API's arenas) first asks `zpx_ir_check_solver()` in `src/core/ir.c` for
+`pre`'s `nout` = 5 × `ny`, `rhs`'s = `ny`, `ivl`'s ≤ `nwork` and `err`'s =
+0, and refuses anything else as `pmx_ode_error_ir` naming the block.
+The check is apart from the verifier, not inside `zpx_model_new`,
+because IR that is only evaluated block by block (the tests' hand-built
+models, `model_eval()`) need not have the solver's shape. For the same
+reason R's copies of the names (`states`, `params`, `captures`) must have
+the lengths the header declares before a solve. The closed form's spec
+must fit too: its compartments within `ny` and its capture indices within
+`post`'s outputs, checked in `src/core/solve.c` before either is read.
+
 **The math table's values** (decided 2026-11-15). At poles, infinities,
 NaN and zero each function gives what R gives, since those are the values
 a model written for rxode2 sees; `^` follows R's rules (a zero base has

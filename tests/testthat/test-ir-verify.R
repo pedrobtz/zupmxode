@@ -104,3 +104,64 @@ test_that("a constant reaches the IR as its exact bits", {
   expect_true(any(vapply(m$ir$consts, identical, NA, 2 / 3)))
   expect_identical(ir_number("0.5"), 0.5)
 })
+
+test_that("each block's output length is the buffer the solver gives it (#45)", {
+  ev <- pmx_ode_events(amt = 100, cmt = 1L, time = c(1, 5, 10))
+  exact <- 100 * exp(-0.1 * c(1, 5, 10))
+  # The honest shape solves.
+  m <- restored_with(shaped_ir())
+  for (meth in c("expm", "lsoda", "dopri5")) {
+    mm <- with_solver(pmx_ode_method(m, meth), rtol = 1e-10, atol = 1e-12)
+    expect_equal(pmx_ode_solve(mm, ev, c(k = 0.1))$central, exact, tolerance = 1e-8,
+                 label = meth)
+  }
+  # Before #45 each of these verified and was lowered and run: rhs with
+  # nout 20 storing out[19] wrote past dopri5's derivative into the next
+  # arena field, giving 0, 0, 0 for the exact 90.48, 60.65, 36.79.
+  bad <- list(
+    pre = shaped_ir(nout = list(pre = 6L)),
+    pre_short = ir_asm(list(pre = "const r0 0\nconst r1 1\nstoreo 0 r0\nstoreo 1 r1",
+                            rhs = "loadp r0 0\nloady r1 0\nmul r2 r0 r1\nneg r3 r2\nstoreo 0 r3"),
+                       ny = 1L, npar = 1L, nout = c(pre = 4L, rhs = 1L)),
+    rhs = shaped_ir("const r4 1.1\nstoreo 19 r4", nout = list(rhs = 20L)),
+    rhs_short = ir_asm(list(pre = pre_defaults_asm), ny = 1L, npar = 1L,
+                       nout = c(pre = 5L, rhs = 0L)),
+    ivl = shaped_ir(nout = list(ivl = 3L), ivl = "const r0 1\nstoreo 2 r0"),
+    err = shaped_ir(nout = list(err = 1L), err = "const r0 1\nstoreo 0 r0")
+  )
+  for (k in names(bad)) {
+    expect_identical(ir_verify(bad[[k]])$status, "ok", label = k)
+    m <- restored_with(bad[[k]])
+    for (meth in c("expm", "lsoda", "dopri5")) {
+      err <- expect_error(pmx_ode_solve(pmx_ode_method(m, meth), ev, c(k = 0.1)),
+                          class = "pmx_ode_error_ir")
+      expect_identical(err$block, sub("_short$", "", k), label = paste(k, meth))
+    }
+    err <- expect_error(pmx_ode_subjects(m, ev), class = "pmx_ode_error_ir")
+    expect_identical(err$block, sub("_short$", "", k), label = k)
+  }
+})
+
+test_that("a restored model's names are the lengths its IR declares (#69)", {
+  ev <- pmx_ode_events(amt = 100, cmt = 1L, time = c(1, 5))
+  edits <- list(
+    states = function(m) {
+      m$states <- c(m$states, "extra")
+      m
+    },
+    params = function(m) {
+      m$params <- c(m$params, "extra")
+      m
+    },
+    captures = function(m) {
+      m$captures <- c(m$captures, "extra")
+      m
+    }
+  )
+  for (k in names(edits)) {
+    m <- restored_with(shaped_ir(), edits[[k]])
+    expect_error(pmx_ode_solve(m, ev, c(k = 0.1, extra = 1)), class = "pmx_ode_error_ir",
+                 label = k)
+    expect_error(pmx_ode_subjects(m, ev), class = "pmx_ode_error_ir", label = k)
+  }
+})
