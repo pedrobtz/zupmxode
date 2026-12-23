@@ -70,7 +70,8 @@ One row per boundary the package crosses. An oracle knows the answer:
 | math table                       | R's own functions at poles, infinities, NaN and zero           | tests/testthat/test-math-table.R |
 | rxode2 model language subset     | R's value of each construct; rxode2 compiles what we accept    | tests/testthat/test-language.R |
 | PREDPP event semantics           | hand-computed timelines, rule by rule                          | tests/testthat/test-events-rules.R |
-| PREDPP event semantics           | the timeline sorted, every dose expanded, every infusion ended | tests/fuzz/fuzz_scheduler.c |
+| PREDPP event semantics           | the timeline sorted, every dose expanded, every infusion ended; the count that sizes arenas before `pre` equal to the full count | tests/fuzz/fuzz_scheduler.c |
+| PREDPP event semantics           | a steady-state infusion longer than II refused on every solver; one as long as II at rate / k | tests/testthat/test-steady-state.R |
 | PREDPP event semantics           | rxode2 and mrgsolve on the same events (three-engine record)   | tests/testthat/test-closed-form.R |
 | closed-form solutions            | rxode2 `linCmt()` and mrgsolve `PKMODEL`                       | tests/testthat/test-closed-form.R |
 | closed-form solutions            | 200-bit superposition over 1,000 doses                         | tests/testthat/test-closed-form.R |

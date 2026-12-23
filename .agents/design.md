@@ -572,7 +572,16 @@ rxode2 or mrgsolve read a case otherwise.
   `SS = 1` the compartments are reset and set to the steady state just
   before a dose of that interval, with `SS = 2` that steady state is
   added to what is there, and the dose then follows. A steady-state
-  infusion with `II = 0` runs on with no end.
+  infusion with `II = 0` runs on with no end. A steady-state infusion
+  that lasts longer than its `II` (its duration after bioavailability)
+  is an error of the `SS` rule at its row (decided 2026-12-23, #43). Its
+  steady state is a sum over the infusions still running when the next
+  starts, which none of the four solvers computes: before the refusal
+  each gave its own wrong trough. Overlap is a later addition, with the
+  explicit-dose answer as its test. The rule reads the model's `f()`
+  and `dur()`, so the count that sizes arenas before `pre` has run
+  (`zpx_sched_bound()`) leaves it, and the other rules that read them,
+  to the solve.
 - **`EVID 2`** marks a time; a negative `CMT` switches that compartment
   off, a positive one on. `EVID 3` resets every compartment; `EVID 4`
   resets and doses at once.

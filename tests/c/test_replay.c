@@ -127,7 +127,7 @@ static int replay(const char *path) {
   o.ss_cap = ss_cap;
   memcpy(o.lc, lc, sizeof o.lc);
   int error, where;
-  long count = zpx_sched_count(rec, n, g_ir.ny, &error, &where);
+  long count = zpx_sched_bound(rec, n, g_ir.ny, &error, &where);
   size_t size = zpx_solve_arena_size(&bl, n, count < 0 ? 0 : count);
   void *arena = malloc(size + 8);
   double *got = malloc((size_t) (nobs * (ncol + 1)) * sizeof(double) + 1);

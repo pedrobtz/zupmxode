@@ -125,7 +125,7 @@ SEXP zpx_subject_new(SEXP model, SEXP time, SEXP evid, SEXP amt, SEXP cmt, SEXP 
     s->nobs += r->evid == 0;
   }
   int error, where;
-  long c = zpx_sched_count(s->rec, n, s->ny, &error, &where);
+  long c = zpx_sched_bound(s->rec, n, s->ny, &error, &where);
   s->entries = c < 0 ? 0 : c;
   s->method = INTEGER(s_method)[0];
   s->allowed = INTEGER(s_method)[1];

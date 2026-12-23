@@ -91,7 +91,8 @@ SEXP zpx_solve_all(SEXP x, SEXP code, SEXP consts, SEXP time, SEXP evid, SEXP am
     rec[i].addl = INTEGER(addl)[i];
     rec[i].ss = INTEGER(ss)[i];
     /* Placeholders for the count: the lags and rates pre gives later do
-     * not change how many entries a record makes. */
+     * not change how many entries a record makes, and zpx_sched_bound()
+     * checks no rule that reads them. */
     rec[i].lag = 0;
     rec[i].f = 1;
     rec[i].mrate = 1;
@@ -110,7 +111,7 @@ SEXP zpx_solve_all(SEXP x, SEXP code, SEXP consts, SEXP time, SEXP evid, SEXP am
     if (n > max_n) max_n = n;
     for (int i = st[s]; i < st[s + 1]; i++) nobs += rec[i].evid == 0;
     int error, where;
-    long c = zpx_sched_count(rec + st[s], n, ny, &error, &where);
+    long c = zpx_sched_bound(rec + st[s], n, ny, &error, &where);
     if (c > max_entries) max_entries = c;
   }
   row0[nsub] = nobs;
