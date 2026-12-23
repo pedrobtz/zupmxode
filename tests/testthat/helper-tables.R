@@ -13,10 +13,13 @@ expect_table_equal <- function(object, expected, by = c("id", "time"),
   # NaN and NA both mean no number: rxode2 writes NA where zupmxode's
   # arithmetic gives NaN, and dazdiff tells the two apart.
   # A column read back from CSV with nothing but NA is logical; it is a
-  # column of missing numbers, so it is compared as one.
+  # column of missing numbers, so it is compared as one. A column of whole
+  # numbers is read back as integer, which dazdiff does not measure (#62):
+  # every column outside `by` is compared as double.
   nan_to_na <- function(d) {
     for (n in names(d)) {
       if (is.logical(d[[n]]) && all(is.na(d[[n]]))) d[[n]] <- as.double(d[[n]])
+      if (is.integer(d[[n]]) && !n %in% by) d[[n]] <- as.double(d[[n]])
       if (is.double(d[[n]])) d[[n]][is.nan(d[[n]])] <- NA
     }
     d
