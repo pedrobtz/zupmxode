@@ -116,7 +116,7 @@ test_that("a model can be given as braces, a function or text", {
   expect_identical(pmx_ode_model(held)$ir, c$ir)
 })
 
-test_that("what zupmxode compiles, rxode2 compiles too", {
+test_that("what zupmxode compiles, rxode2 parses and translates too", {
   skip_on_cran()
   skip_under_gctorture()
   skip_if_not_installed("rxode2")
@@ -132,10 +132,10 @@ test_that("what zupmxode compiles, rxode2 compiles too", {
     if (!ok) next
     # rxModelVars() parses and translates the model as rxode2() does,
     # without the C compiler that would take 89 of the suite's seconds.
-    compiled <- tryCatch({
+    accepted <- tryCatch({
       suppressMessages(rxode2::rxModelVars(text))
       TRUE
     }, error = function(e) FALSE)
-    expect_true(compiled, label = paste("rxode2 accepts", text))
+    expect_true(accepted, label = paste("rxode2 accepts", text))
   }
 })

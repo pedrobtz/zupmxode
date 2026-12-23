@@ -70,7 +70,7 @@ One row per boundary the package crosses. An oracle knows the answer:
 | lowering to MIR, two tiers       | a failed lowering: the interpreter's doubles under auto, an error naming the block asked for native (the C status mocked: MIR fails only on a bug, or out of memory, which the alloc-failure sweep reaches) | tests/testthat/test-tiers.R |
 | math table                       | Rmpfr at 200 bits for finite arguments                         | tests/testthat/test-math-table.R |
 | math table                       | R's own functions at poles, infinities, NaN and zero           | tests/testthat/test-math-table.R |
-| rxode2 model language subset     | R's value of each construct; rxode2 compiles what we accept    | tests/testthat/test-language.R |
+| rxode2 model language subset     | R's value of each construct; rxode2 parses and translates (`rxModelVars()`) what we accept | tests/testthat/test-language.R |
 | PREDPP event semantics           | hand-computed timelines, rule by rule                          | tests/testthat/test-events-rules.R |
 | PREDPP event semantics           | the timeline sorted, every dose expanded, every infusion ended; the count that sizes arenas before `pre` equal to the full count | tests/fuzz/fuzz_scheduler.c |
 | PREDPP event semantics           | a steady-state infusion longer than II refused on every solver; one as long as II at rate / k | tests/testthat/test-steady-state.R |
@@ -89,7 +89,7 @@ One row per boundary the package crosses. An oracle knows the answer:
 | residual error models           | each formula applied by hand to `pmx_ode_solve()` with the same draws | tests/testthat/test-sim.R |
 | C API `zupmxode_subject_eval()`  | `pmx_ode_solve()` on the same model and subjects, every corpus case and output | tests/testthat/test-subject-eval.R |
 | C API `zupmxode_subject_eval()`  | the serial results, from many threads through the registered table | tests/testthat/test-subject-eval.R |
-| C API `zupmxode_subject_eval()`  | the status code of each refusal, and no R error                | tests/testthat/test-c-api.R |
+| C API `zupmxode_subject_eval()`  | the status code of each refusal (an arena for another model included) and of an unconverged steady state, and no R error | tests/testthat/test-c-api.R |
 | C API `zupmxode_subject_eval()`  | each solve-failure class its own status: the closed form's rates and the matrix exponential's failure reached, out of memory and the rest by the solve's report (a failed allocation is the alloc-failure sweep's) | tests/testthat/test-c-api.R |
 | C API header                     | compiles alone as C99, `-Wall -Wextra -Wpedantic -Werror`      | tests/c/test_header.c |
 <!-- markdownlint-enable MD013 -->

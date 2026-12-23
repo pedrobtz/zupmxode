@@ -70,3 +70,19 @@ test_that("the expectation fails on a perturbed table on either route", {
   expect_failure(expect_table_equal(object, expected))
   expect_success(expect_table_equal(expected, expected))
 })
+
+test_that("an integer expected column is compared on either route (#62)", {
+  # read.csv() reads a fixture column of whole numbers as integer; dazdiff
+  # left such a column out of the comparison, so a wrong table passed.
+  expected <- table_example()
+  expected$cp <- c(10L, 5L, 0L)
+  object <- table_example()
+  object$cp <- c(99, -3, 0)
+  withr::local_options(zupmxode.test.local_tables = TRUE)
+  expect_failure(expect_table_equal(object, expected))
+  expect_success(expect_table_equal(table_example(), expected))
+  skip_if_not_installed("dazdiff")
+  withr::local_options(zupmxode.test.local_tables = FALSE)
+  expect_failure(expect_table_equal(object, expected))
+  expect_success(expect_table_equal(table_example(), expected))
+})

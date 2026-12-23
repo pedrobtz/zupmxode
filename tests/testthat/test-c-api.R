@@ -22,6 +22,43 @@ test_that("bad calls return their status codes, never an R error", {
   expect_identical(.Call(zpx_status_message_r, 99L), "unknown status")
 })
 
+test_that("an arena made for another model is refused, with its status (#64)", {
+  # The same text compiled twice: two models with one IR, so a subject of
+  # either passes the fingerprint check and only the arena's model differs.
+  text <- "d/dt(depot) <- -ka * depot\nd/dt(central) <- ka * depot - vmax * central / (km + central) * wt / 70"
+  a <- pmx_ode_model(text)
+  b <- pmx_ode_model(text)
+  subs <- pmx_ode_subjects(a, population_events(1))
+  expect_identical(test_c_api(a, subs[[1]], list(ptr = model_ptr(a)), "arena_model"), 0L)
+  expect_no_error(st <- test_c_api(a, subs[[1]], list(ptr = model_ptr(b)), "arena_model"))
+  expect_identical(st, 19L)
+})
+
+test_that("a steady state that does not converge: status 2 in C, a warning in R (#64)", {
+  # LSODA, so the steady state is found by dosing interval after interval;
+  # one interval allowed cannot reach it (test-steady-state.R).
+  m <- with_solver(pmx_ode_method(pmx_ode_model("d/dt(central) <- -k * central"), "lsoda"),
+                   ss_cap = 1)
+  ev <- pmx_ode_events(amt = 100, ii = 12, ss = 1L, cmt = "central", time = c(1, 6))
+  subs <- pmx_ode_subjects(m, ev)
+  got <- test_eval_threads(m, subs, c(k = 0.05), numeric(), list(central = add(1)), 1L)
+  expect_identical(got$status, 2L)
+  # The predictions are still written: those of pmx_ode_solve(), which
+  # warns the same way.
+  expect_warning(want <- pmx_ode_solve(m, ev, c(k = 0.05)), class = "pmx_ode_warning_steady_state")
+  expect_identical(got$pred[[1]], want$central)
+  expect_warning(r <- pmx_ode_subject_eval(m, subs[[1]], c(k = 0.05), sigma = list(central = add(1))),
+                 class = "pmx_ode_warning_steady_state")
+  expect_identical(r$pred, want$central)
+  # Converged, there is no status and no warning.
+  ok <- with_solver(m, ss_cap = 1000)
+  subs_ok <- pmx_ode_subjects(ok, ev)
+  expect_identical(test_eval_threads(ok, subs_ok, c(k = 0.05), numeric(), list(central = add(1)),
+                                     1L)$status, 0L)
+  expect_no_warning(pmx_ode_subject_eval(ok, subs_ok[[1]], c(k = 0.05),
+                                         sigma = list(central = add(1))))
+})
+
 test_that("a subject prepared for another model is refused", {
   a <- thread_models()$general
   b <- thread_models()$linear

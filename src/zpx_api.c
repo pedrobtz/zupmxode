@@ -293,9 +293,13 @@ SEXP zpx_test_c_api(SEXP model, SEXP subject, SEXP small, SEXP s_what) {
   const zupmxode_api *A = zpx_api_get(ZUPMXODE_API_VERSION);
   const zupmxode_model *m = A->model_from_r(model);
   const zupmxode_subject *s = A->subject_from_r(subject);
-  const zupmxode_subject *sm = A->subject_from_r(small);
-  if (m == NULL || s == NULL || sm == NULL) Rf_error("not a model or subject");
   const char *what = CHAR(STRING_ELT(s_what, 0));
+  /* "arena_model": `small` is a second model with the subject's IR, the
+   * one the call names; the arena is made for `model`. */
+  int arena_model = strcmp(what, "arena_model") == 0;
+  const zupmxode_model *m2 = arena_model ? A->model_from_r(small) : m;
+  const zupmxode_subject *sm = arena_model ? s : A->subject_from_r(small);
+  if (m == NULL || m2 == NULL || s == NULL || sm == NULL) Rf_error("not a model or subject");
   int nobs = A->subject_nobs(s);
   double *pred = (double *) R_alloc((size_t) nobs + 1, sizeof(double));
   double *var = (double *) R_alloc((size_t) nobs + 1, sizeof(double));
@@ -313,7 +317,7 @@ SEXP zpx_test_c_api(SEXP model, SEXP subject, SEXP small, SEXP s_what) {
   o.add = 1;
   o.method = ZUPMXODE_METHOD_DEFAULT;
   o.n_pred = (size_t) nobs;
-  const zupmxode_model *mm = m;
+  const zupmxode_model *mm = m2;
   if (strcmp(what, "version") == 0) o.version = 99;
   if (strcmp(what, "version0") == 0) o.version = 0;
   if (strcmp(what, "buffer") == 0) o.n_pred = (size_t) nobs - 1;
@@ -349,6 +353,7 @@ SEXP zpx_test_c_api(SEXP model, SEXP subject, SEXP small, SEXP s_what) {
     UNPROTECT(1);
     return Rf_ScalarInteger(zpx_eval_status(&r));
   }
+  if (strcmp(what, "method_expm") == 0) o.method = ZUPMXODE_METHOD_EXPM;
   int st;
   if (strcmp(what, "null") == 0) {
     st = A->subject_eval(mm, s, theta, eta, NULL, var, &o, a);
