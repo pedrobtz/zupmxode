@@ -64,23 +64,14 @@ test_that("an interrupt between chunks returns control, and the next solve works
   m <- pmx_ode_method(thread_models()$general, "lsoda")
   ev <- population_events(2000, times = seq(0.5, 36, by = 0.5))
   p <- c(ka = 0.8, vmax = 10, km = 2)
-  # setTimeLimit() is checked where an interrupt is: in
-  # R_CheckUserInterrupt(), between chunks of subjects. With the limit at
-  # a quarter of the whole solve, the solve stops near that quarter; were
-  # the C side not checking, R would raise the same error only once the
-  # .Call had run to the end.
-  took <- system.time(with_threads(2, function() pmx_ode_solve(m, ev, p)))[["elapsed"]]
-  skip_if(took < 0.2, "the solve is too fast here to interrupt reliably")
-  started <- proc.time()[["elapsed"]]
-  stopped <- tryCatch({
-    setTimeLimit(elapsed = took / 4, transient = TRUE)
-    with_threads(2, function() pmx_ode_solve(m, ev, p))
-    FALSE
-  }, error = function(e) grepl("time limit", conditionMessage(e)))
-  setTimeLimit(elapsed = Inf)
-  waited <- proc.time()[["elapsed"]] - started
-  expect_true(stopped)
-  expect_lt(waited, 0.7 * took)
+  # interrupt_attempts() (helper-events.R) says how and why: the limit at
+  # a quarter of the whole solve, which only a C side that checks can
+  # meet well before the whole solve's time.
+  runs <- interrupt_attempts(m, ev, p, threads = 2)
+  skip_if(is.null(runs), "the solve is too fast here to interrupt reliably")
+  expect_true(all(runs$stopped))
+  expect_true(any(runs$waited < 0.7 * runs$took), label = paste(
+    "an early stop in", paste(sprintf("%.2f/%.2f s", runs$waited, runs$took), collapse = ", ")))
   gc()
   small <- with_threads(2, function() pmx_ode_solve(m, population_events(3), p))
   expect_identical(nrow(small), 18L)

@@ -36,6 +36,12 @@ jobs:
       # Quick on pull requests. Full on the weekly schedule, on a manual
       # dispatch, and on a pull request labelled `full-ci`.
       profile: auto
+      # Full profile only: CRAN's NOSUGGESTS and NOLD flavors (roadmap
+      # Stage 13). zupmxode has Suggests, and its folded constants and
+      # bitwise tier and thread identities must not lean on 80-bit
+      # intermediates (#15).
+      nosuggests: true
+      nold: true
       # The shared four legs plus Windows R-devel, the combination CRAN's
       # own Windows R-devel check runs and win-builder would have caught.
       # `runners` is full-profile only, so quick pull requests pay nothing.

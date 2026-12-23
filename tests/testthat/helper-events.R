@@ -133,3 +133,35 @@ skip_on_slow_checker <- function() {
   testthat::skip_if(Sys.getenv("R_ACTIONS_WORKFLOW") %in% c("gctorture", "valgrind"),
                     "thousands of subjects; the smaller thread tests run here")
 }
+
+# A solve interrupted by setTimeLimit() a quarter of the way through
+# (test-threads.R), and the uninterrupted solve it is measured against.
+# setTimeLimit() is checked where an interrupt is: in
+# R_CheckUserInterrupt(), between chunks of subjects; were the C side not
+# checking, R would raise the same error only once the .Call had run to
+# the end, so the interrupted solve could not end before the whole one.
+#
+# Both solves are timed by system.time(), so each starts after a full
+# gc(): with the interrupted solve following the reference's garbage
+# instead, a collection landed in it before the first chunk, where no
+# interrupt can be checked, and under R_CHECK_CONSTANTS=5 a collection
+# also walks every byte-code constant pool in the session (rcnst, #15).
+# `attempts` pairs: every interrupted solve must stop, and one must stop
+# early. NULL when the solve is too fast here to interrupt reliably.
+interrupt_attempts <- function(m, ev, p, threads, attempts = 1L) {
+  out <- data.frame(took = double(), waited = double(), stopped = logical())
+  for (i in seq_len(attempts)) {
+    took <- system.time(with_threads(threads, function() pmx_ode_solve(m, ev, p)))[["elapsed"]]
+    if (took < 0.2) return(NULL)
+    stopped <- NA
+    waited <- system.time(stopped <- tryCatch({
+      setTimeLimit(elapsed = took / 4, transient = TRUE)
+      with_threads(threads, function() pmx_ode_solve(m, ev, p))
+      FALSE
+    }, error = function(e) grepl("time limit", conditionMessage(e)),
+    finally = setTimeLimit(elapsed = Inf)))[["elapsed"]]
+    out[i, ] <- list(took, waited, stopped)
+    if (stopped && waited < 0.7 * took) break
+  }
+  out
+}
