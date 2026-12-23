@@ -41,13 +41,18 @@ pmx_ode_events <- function(amt = double(), cmt = 1L, time = double(),
     ADDL = rec(as.integer(addl)), SS = rec(as.integer(ss)),
     stringsAsFactors = FALSE
   )
-  obs_cmt <- if (n) doses$CMT[1] else cmt[1]
-  obs <- data.frame(
-    ID = rep_len(id, length(time)), TIME = as.double(time),
-    EVID = rep_len(0L, length(time)), AMT = 0, CMT = rep_len(obs_cmt, length(time)),
-    RATE = 0, DUR = 0, II = 0, ADDL = 0L, SS = 0L, stringsAsFactors = FALSE
-  )
-  d <- rbind(doses, obs)
+  d <- doses
+  # Observation rows only when there are times: a zero-length column beside
+  # the scalars would not make a frame (#55).
+  if (length(time)) {
+    obs_cmt <- if (n) doses$CMT[1] else cmt[1]
+    obs <- data.frame(
+      ID = rep_len(id, length(time)), TIME = as.double(time),
+      EVID = rep_len(0L, length(time)), AMT = 0, CMT = rep_len(obs_cmt, length(time)),
+      RATE = 0, DUR = 0, II = 0, ADDL = 0L, SS = 0L, stringsAsFactors = FALSE
+    )
+    d <- rbind(doses, obs)
+  }
   d <- d[order(d$ID, d$TIME, d$EVID == 0L), , drop = FALSE]
   rownames(d) <- NULL
   structure(d, class = c("pmx_ode_events", "data.frame"))
