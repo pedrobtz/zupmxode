@@ -84,7 +84,7 @@ One row per boundary the package crosses. An oracle knows the answer:
 | residual error models           | each formula applied by hand to `pmx_ode_solve()` with the same draws | tests/testthat/test-sim.R |
 | C API `zupmxode_subject_eval()`  | `pmx_ode_solve()` on the same model and subjects, every corpus case and output | tests/testthat/test-subject-eval.R |
 | C API `zupmxode_subject_eval()`  | the serial results, from many threads through the registered table | tests/testthat/test-subject-eval.R |
-| C API `zupmxode_subject_eval()`  | the status code of each refusal, and no R error                | tests/testthat/test-c-api.R |
+| C API `zupmxode_subject_eval()`  | the status code of each refusal (an arena for another model included) and of an unconverged steady state, and no R error | tests/testthat/test-c-api.R |
 | C API header                     | compiles alone as C99, `-Wall -Wextra -Wpedantic -Werror`      | tests/c/test_header.c |
 <!-- markdownlint-enable MD013 -->
 
