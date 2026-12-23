@@ -51,7 +51,7 @@ test_that("every corpus case, copied over subjects, is the same at 1 and many th
 test_that("the subjects come back in order, each its own", {
   m <- thread_models()$closed
   ev <- population_events(30, times = 12)
-  got <- with_threads(3, function() pmx_ode_solve(m, ev, c(tcl = 2, tv = 20, tka = 0.8)))
+  got <- with_threads(test_threads(), function() pmx_ode_solve(m, ev, c(tcl = 2, tv = 20, tka = 0.8)))
   expect_identical(got$id, 1:30)
   alone <- vapply(1:30, function(i) {
     pmx_ode_solve(m, ev[ev$ID == i, ], c(tcl = 2, tv = 20, tka = 0.8))$cp
