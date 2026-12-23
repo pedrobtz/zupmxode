@@ -168,8 +168,8 @@ Shared r-actions workflows, called from `.github/workflows/`:
 `R-CMD-check.yaml` (with the Windows R-devel row), `native-checks.yaml`
 (valgrind, LTO, rchk, analyzers, cran-special; sanitizers from Stage 2,
 r-actions#68; threadcheck from Stage 8, for C on OpenMP worker threads),
-`gctorture.yaml` (wide step on pull requests, step 100 daily and on
-dispatch), `coverage.yaml` (`native: true`), `assurance.yaml` and
+`gctorture.yaml` (wide step 800 on pull requests, by the maintainer's
+decision of 2026-12-23; step 100 daily and on dispatch), `coverage.yaml` (`native: true`), `assurance.yaml` and
 `platforms.yaml`. `pkgdown.yaml` builds and deploys the site.
 
 `platforms.yaml` runs `tools/ci/platform.sh`: today the C core built and
