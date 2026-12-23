@@ -110,3 +110,26 @@ test_that("a compartment switched off takes nothing in while off", {
   expect_identical(got$central, c(0, 0))
   expect_equal(got$depot, 100 * exp(-0.5 * c(2, 3)), tolerance = 1e-9)
 })
+
+test_that("a dense Dormand-Prince run takes each record's own parameters (#44)", {
+  # k, a covariate, is 0.1 to t = 2, 1 on (2, 3] and 0.1 again (each
+  # record's value holds until the next). Before #44 dopri5 folded the run
+  # into one integration at the first record's k when the last records
+  # matched it: 74.082 and 67.032 at t = 3 and 4, not 30.119 and 27.253.
+  m <- pmx_ode_model("d/dt(central) <- -k * central")
+  ev <- data.frame(ID = 1, TIME = 0:4, EVID = c(1, 0, 0, 0, 0), AMT = c(100, 0, 0, 0, 0),
+                   CMT = 1, k = c(0.1, 0.1, 1, 0.1, 0.1))
+  exact <- 100 * exp(-c(0.1, 0.2, 1.2, 1.3))
+  for (pattern in list(c(0.1, 0.1, 1, 0.1, 0.1), c(0.1, 1, 0.1, 0.1, 0.1),
+                       c(0.1, 0.1, 0.1, 1, 0.1), c(0.1, 1, 1, 0.1, 0.1))) {
+    ev$k <- pattern
+    # Each interval (t_i, t_i+1] runs at record i's k.
+    want <- 100 * exp(-cumsum(pattern[1:4]))
+    for (meth in c("expm", "lsoda", "dopri5")) {
+      mm <- with_solver(pmx_ode_method(m, meth), rtol = 1e-10, atol = 1e-12)
+      got <- pmx_ode_solve(mm, ev)$central
+      expect_equal(got, want, tolerance = 1e-8, label = paste(meth, toString(pattern)))
+    }
+  }
+  expect_equal(exact, 100 * exp(-cumsum(c(0.1, 0.1, 1, 0.1))))
+})

@@ -426,11 +426,15 @@ void zpx_solve_subject(const zpx_blocks *b, const zpx_solve_opts *o, zpx_record 
           while (last + 1 < count && A.ent[last + 1].kind == ZPX_E_OBS &&
                  A.ent[last + 1].rec == A.ent[last].rec + 1 && A.ent[last + 1].phase == 2)
             last++;
+          /* Extending the run to entry cut + 1 integrates (t_cut,
+           * t_cut+1] at cur's parameters, which are right only if record
+           * cut's (the ones that govern that interval) are the same:
+           * records i .. last - 1 are compared, not i + 1 .. last (#44). */
           long cut = i;
           while (cut + 1 <= last) {
             int same = 1;
             for (int p = 0; p < npar && same; p++)
-              same = par[A.ent[cut + 1].rec + par_ld * p] == par[cur + par_ld * p];
+              same = par[A.ent[cut].rec + par_ld * p] == par[cur + par_ld * p];
             if (!same) break;
             cut++;
           }

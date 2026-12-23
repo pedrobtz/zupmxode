@@ -287,7 +287,11 @@ How the general solvers run (2026-11-16, Stage 6): each interval between
 timeline entries is integrated afresh, so a dose, an infusion's start or
 end, a reset or a parameter change is never stepped across; a run of
 observations with nothing between them is one Dormand–Prince integration
-read by its dense output. A switched-off compartment is emptied and its
+read by its dense output, as long as every record whose parameters govern
+an interval of the run, the first of them included, has the parameters
+the integration started with (2026-12-23, #44: the first was not
+compared, so a covariate going A, B, A ran B's interval at A). A
+switched-off compartment is emptied and its
 derivative held at 0 until a dose turns it on. Steady state is repeated
 dosing from empty until the state before a dose moves by less than
 `ss_tol` (1e-8 relative, with `atol`), at most `ss_cap` (1000) intervals,
