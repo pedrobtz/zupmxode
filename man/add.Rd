@@ -16,7 +16,8 @@ lnorm(sd)
 \item{sd}{The standard deviation: a single non-negative finite number.}
 }
 \value{
-An error model, for the \code{sigma} argument of \code{\link[=pmx_ode_sim]{pmx_ode_sim()}}.
+An object of class \code{pmx_ode_resid}, for the \code{sigma} argument of
+\code{\link[=pmx_ode_sim]{pmx_ode_sim()}}.
 }
 \description{
 The four error models \code{\link[=pmx_ode_sim]{pmx_ode_sim()}} applies to a prediction \code{f}, each

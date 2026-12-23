@@ -141,12 +141,16 @@ model_eval <- function(m, block, t = 0, y = double(), par = double(),
 #' @param model A model.
 #' @param tier `"auto"` (native where it runs, else the interpreter),
 #'   `"native"` or `"interp"`.
-#' @return The tier, `"native"` or `"interp"`; or, given `tier`, the model
-#'   on that tier.
+#' @return A character string, `"native"` or `"interp"`; or, given `tier`, a
+#'   `pmx_ode_model` on that tier.
 #' @section Errors:
 #' `pmx_ode_error_no_tier` when the tier asked for does not run in this
 #' session, or when none does: `zumir::zumir_tier()` reports what the system
 #' allows.
+#' @examples
+#' m <- pmx_ode_model("d/dt(central) <- -k * central")
+#' pmx_ode_tier(m)
+#' pmx_ode_tier(pmx_ode_tier(m, "interp"))
 #' @export
 pmx_ode_tier <- function(model, tier) {
   if (!inherits(model, "pmx_ode_model")) {

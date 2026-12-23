@@ -356,7 +356,8 @@ apply_error <- function(r, f, e) {
 #' The spellings are rxode2's.
 #'
 #' @param sd The standard deviation: a single non-negative finite number.
-#' @return An error model, for the `sigma` argument of [pmx_ode_sim()].
+#' @return An object of class `pmx_ode_resid`, for the `sigma` argument of
+#'   [pmx_ode_sim()].
 #' @examples
 #' prop(0.1)
 #' add(0.5) + prop(0.1)

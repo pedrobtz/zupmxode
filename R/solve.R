@@ -188,8 +188,8 @@ method_codes <- c(closed = 0L, lsoda = 1L, dopri5 = 2L, expm = 3L)
 #'
 #' @param n The number of threads, a positive whole number; leave it out to
 #'   read the current setting.
-#' @return The current setting, or, given `n`, the one it replaces,
-#'   invisibly.
+#' @return An integer: the current setting, or, given `n`, the one it
+#'   replaces, invisibly.
 #' @examples
 #' old <- pmx_ode_threads(2)
 #' pmx_ode_threads()
