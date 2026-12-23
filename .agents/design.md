@@ -179,7 +179,9 @@ parameters, states, covariates, locals and captures, and classifies the
 system:
 
 - **closed-form** when the model is a `linCmt()` call with a recognised
-  parameterisation and no ODE;
+  parameterisation and no ODE, and its rate constants are constant within
+  an interval (2026-12-23, #51: a rate constant of time or of a
+  compartment makes the equations general, and the closed form wrong);
 - **linear** when every `d/dt()` right-hand side is linear in the states
   with coefficients that depend only on parameters and covariates that
   are constant within an interval between events;

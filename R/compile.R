@@ -422,6 +422,14 @@ expr_kind <- function(x, kinds) {
   )
 }
 
+# A derivative the model writes, not one linCmt() generated.
+has_user_deriv <- function(nodes) {
+  for (n in nodes) {
+    if (n$kind == "deriv" && !isTRUE(n$st$generated)) return(TRUE)
+  }
+  FALSE
+}
+
 classify <- function(nodes, states, has_lincmt) {
   derivs <- 0L
   # Returns the kinds after `nodes`. After an if, a name's kind is the
@@ -446,8 +454,10 @@ classify <- function(nodes, states, has_lincmt) {
     kinds
   }
   walk(nodes, 0L, stats::setNames(rep(1L, length(states)), states))
-  user_derivs <- any(vapply(nodes, function(n) n$kind == "deriv" && !isTRUE(n$st$generated), NA))
-  if (has_lincmt && !user_derivs) return("closed-form")
+  # Closed-form only when linCmt()'s equations are linear with constant
+  # coefficients: a rate constant that depends on time or on a compartment
+  # makes them general.
+  if (has_lincmt && !has_user_deriv(nodes) && derivs <= 1L) return("closed-form")
   if (derivs <= 1L) "linear" else "general"
 }
 
