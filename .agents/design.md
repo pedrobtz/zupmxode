@@ -587,6 +587,10 @@ rxode2 or mrgsolve read a case otherwise.
   the next (last observation carried forward); the model's lag and
   bioavailability are taken at the dose's record.
 - **Limits:** one subject's timeline holds at most 10^6 entries.
+- **`ID`:** a missing `ID` (`NA` or `NaN`) is refused at its row by
+  `pmx_ode_solve()`, `pmx_ode_subjects()` and `pmx_ode_sim()` alike
+  (decided 2026-12-23, #57: it names no subject, and grouping it would
+  differ between routes).
 
 ### 6.3 Numerics
 

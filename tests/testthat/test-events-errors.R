@@ -73,3 +73,30 @@ test_that("the C entry refuses columns of the wrong type or length", {
   expect_error(do.call(.Call, c(list(zpx_schedule_r), replace(args, 3, list(0)))),
                "bad double column")
 })
+
+test_that("a missing ID is refused at its row by pmx_ode_solve() and pmx_ode_subjects() (#57)", {
+  m <- pmx_ode_model("d/dt(central) <- -k * central\ncp <- central")
+  base <- data.frame(ID = c(1, 1, 2, 2), TIME = c(0, 1, 0, 1), AMT = c(10, 0, 10, 0))
+  cases <- list(
+    list(id = c(NA, NA, 2, 2), row = 1L),
+    list(id = c(1, 1, 2, NA), row = 4L),
+    list(id = c(1, NaN, 2, 2), row = 2L),
+    list(id = c("a", "a", NA, "b"), row = 3L)
+  )
+  for (cs in cases) {
+    d <- base
+    d$ID <- cs$id
+    err <- expect_error(pmx_ode_solve(m, d, c(k = 0.1)), class = "pmx_ode_error_events")
+    expect_identical(err$row, cs$row)
+    err <- expect_error(pmx_ode_subjects(m, d), class = "pmx_ode_error_events")
+    expect_identical(err$row, cs$row)
+  }
+  # pmx_ode_sim() too, before it copies one subject n times.
+  d <- base[1:2, ]
+  d$ID <- NA
+  for (n in list(NULL, 3)) {
+    err <- expect_error(pmx_ode_sim(m, d, theta = c(k = 0.1), n = n),
+                        class = "pmx_ode_error_events")
+    expect_identical(err$row, 1L)
+  }
+})

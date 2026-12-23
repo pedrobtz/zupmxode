@@ -117,11 +117,15 @@ as_records <- function(events, model) {
     cmt <- num("CMT", 1)
   }
   covariates <- intersect(setdiff(names(d), c(event_columns, "ID")), model$params)
+  id <- if ("ID" %in% names(d)) d$ID else rep(1L, n)
+  # A missing ID belongs to no subject: refused, on every route alike (#57).
+  bad <- which(is.na(id))
+  if (length(bad)) abort_events(bad[1], "ID is missing")
   list(
     time = num("TIME", 0), evid = as.integer(evid), amt = amt,
     cmt = as.integer(cmt), rate = num("RATE", 0), dur = num("DUR", 0),
     ii = num("II", 0), addl = as.integer(num("ADDL", 0)),
-    ss = as.integer(num("SS", 0)), id = if ("ID" %in% names(d)) d$ID else rep(1L, n),
+    ss = as.integer(num("SS", 0)), id = id,
     covariates = d[covariates]
   )
 }
