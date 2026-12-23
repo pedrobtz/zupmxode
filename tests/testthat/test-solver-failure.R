@@ -31,3 +31,33 @@ test_that("a subject whose model breaks down is NA from there; the others are so
     expect_equal(two$x, exact(c(0.5, 2, 3), 10), tolerance = 1e-5)
   }
 })
+
+test_that("a general solver failing inside a steady state is NA from its row (#67)", {
+  # The steady state's intervals run from 0 to II in their own time, so
+  # with tend = 5 and II = 12 the derivative is NaN within the first.
+  m <- pmx_ode_model("d/dt(x) <- -k * x * x * sqrt(tend - t)")
+  one <- function(id, tend) {
+    data.frame(ID = id, TIME = c(0, 1, 2, 5), EVID = c(0, 1, 0, 0), AMT = c(0, 1, 0, 0),
+               CMT = 1, II = c(0, 12, 0, 0), SS = c(0, 1, 0, 0), tend = tend, k = 0.1)
+  }
+  ev <- rbind(one(1, 5), one(2, 100))
+  for (method in names(solver_codes)) {
+    mm <- with_solver(m, method = method)
+    w <- list()
+    got <- withCallingHandlers(pmx_ode_solve(mm, ev), pmx_ode_warning_solver = function(cnd) {
+      w[[length(w) + 1L]] <<- cnd
+      invokeRestart("muffleWarning")
+    })
+    expect_length(w, 1L)
+    expect_identical(w[[1]]$id, 1, label = method)
+    # The steady state's record, at the dose's time.
+    expect_identical(w[[1]]$time, 1, label = method)
+    s1 <- got[got$id == 1, ]
+    expect_identical(s1$x[1], 0, label = method)
+    expect_true(all(is.na(s1$x[2:3])), label = method)
+    # The other subject is what it is solved alone.
+    alone <- suppressWarnings(pmx_ode_solve(mm, ev[ev$ID == 2, ]))
+    expect_identical(got$x[got$id == 2], alone$x, label = method)
+    expect_true(all(is.finite(alone$x)), label = method)
+  }
+})

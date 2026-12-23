@@ -46,12 +46,20 @@ new_model <- function(ir, tier = "auto") {
   m
 }
 
+# The C entry that verifies and lowers an IR: the model's external pointer,
+# or a status list (src/zpx_model.c). Its own function so that the tests
+# can stand in a lowering failure, which MIR gives only on a bug or out of
+# memory (#67).
+lower_call <- function(code, consts, tier) {
+  .Call(zpx_model_new, code, consts, tier)
+}
+
 # Lowers m's IR into m$state. A native generation failure under "auto" falls
 # back to the interpreter with a warning (design §8).
 model_lower <- function(m, call = NULL) {
   tier <- resolve_tier(m$tier_request, call)
   started <- proc.time()[["elapsed"]]
-  res <- .Call(zpx_model_new, m$ir$code, m$ir$consts, tier_codes[[tier]])
+  res <- lower_call(m$ir$code, m$ir$consts, tier_codes[[tier]])
   m$state$lowering_seconds <- proc.time()[["elapsed"]] - started
   if (is.list(res) && res$status == "lowering" && tier == "native" &&
         m$tier_request == "auto" && zupmxode_tiers()[["interp"]]) {
@@ -59,7 +67,7 @@ model_lower <- function(m, call = NULL) {
              paste0("Native code generation failed (", res$message,
                     "); the model runs on the interpreter tier."))
     tier <- "interp"
-    res <- .Call(zpx_model_new, m$ir$code, m$ir$consts, tier_codes[[tier]])
+    res <- lower_call(m$ir$code, m$ir$consts, tier_codes[[tier]])
   }
   if (is.list(res)) {
     switch(res$status,

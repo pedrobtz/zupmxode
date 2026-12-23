@@ -66,6 +66,7 @@ One row per boundary the package crosses. An oracle knows the answer:
 | serialised IR                    | an accepted IR touches only its declared arrays (ASan)         | tests/fuzz/fuzz_ir_verify.c |
 | lowering to MIR, two tiers       | native and interpreter give identical doubles                  | tests/testthat/test-tiers.R |
 | lowering to MIR, two tiers       | the reference evaluator, and R's arithmetic on the same inputs | tests/testthat/test-tiers.R |
+| lowering to MIR, two tiers       | a failed lowering: the interpreter's doubles under auto, an error naming the block asked for native (the C status mocked: MIR fails only on a bug, or out of memory, which the alloc-failure sweep reaches) | tests/testthat/test-tiers.R |
 | math table                       | Rmpfr at 200 bits for finite arguments                         | tests/testthat/test-math-table.R |
 | math table                       | R's own functions at poles, infinities, NaN and zero           | tests/testthat/test-math-table.R |
 | rxode2 model language subset     | R's value of each construct; rxode2 compiles what we accept    | tests/testthat/test-language.R |
@@ -76,8 +77,10 @@ One row per boundary the package crosses. An oracle knows the answer:
 | closed-form solutions            | rxode2 `linCmt()` and mrgsolve `PKMODEL`                       | tests/testthat/test-closed-form.R |
 | closed-form solutions            | 200-bit superposition over 1,000 doses                         | tests/testthat/test-closed-form.R |
 | LSODA and Dormand–Prince         | rxode2 and mrgsolve; closed form on linear models              | tests/testthat/test-ode.R |
+| LSODA and Dormand–Prince         | a failure inside a steady state: NA from its record, the other subject what it is alone | tests/testthat/test-solver-failure.R |
 | LSODA, vendored                  | two contexts in turn against each alone, and the exact solution | tests/c/test_lsoda.c |
 | matrix exponential               | LSODA at tight tolerance; closed form where one exists         | tests/testthat/test-expm.R |
+| matrix exponential               | a matrix not finite and no steady state: NA from the record, the exact answer for the other subject | tests/testthat/test-expm.R |
 | parallel runtime                 | one thread, bit for bit, on every corpus case and both tiers   | tests/testthat/test-threads.R |
 | parallel runtime                 | R's allocations in a solve do not grow with its subjects       | tests/testthat/test-alloc.R |
 | NONMEM-style data frames        | the same records from `pmx_ode_events()`; NONMEM's reading of MDV, DV, case and numbered compartments | tests/testthat/test-nonmem-data.R |
