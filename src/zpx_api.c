@@ -326,6 +326,7 @@ SEXP zpx_test_c_api(SEXP model, SEXP subject, SEXP small, SEXP s_what) {
   if (strcmp(what, "sd_nan") == 0) o.prop = NAN;
   if (strcmp(what, "method") == 0) o.method = ZUPMXODE_METHOD_CLOSED;
   if (strcmp(what, "method_range") == 0) o.method = 7;
+  if (strcmp(what, "method_expm") == 0) o.method = ZUPMXODE_METHOD_EXPM;
   int st;
   if (strcmp(what, "null") == 0) {
     st = A->subject_eval(mm, s, theta, eta, NULL, var, &o, a);

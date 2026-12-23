@@ -67,3 +67,23 @@ test_that("the state limit: 20 compartments take the matrix exponential, 21 do n
   got <- pmx_ode_solve(m20, pmx_ode_events(amt = 1, cmt = "x1", time = c(5, 20)), c(k = 1))
   expect_equal(got$x20, (c(5, 20))^19 * exp(-c(5, 20)) / factorial(19), tolerance = 1e-10)
 })
+
+test_that("the state limit on pmx_ode_subjects(): 19 and 20 take expm, 21 cannot (#65)", {
+  chain <- function(n) paste(c("d/dt(x1) <- -k * x1",
+                               sprintf("d/dt(x%d) <- k * x%d - k * x%d", 2:n, 1:(n - 1), 2:n)),
+                             collapse = "\n")
+  ev <- pmx_ode_events(amt = 1, cmt = "x1", time = c(5, 20))
+  for (n in 19:21) {
+    m <- pmx_ode_model(chain(n))
+    subs <- pmx_ode_subjects(m, ev)
+    want <- if (n <= 20L) "expm" else "lsoda"
+    expect_identical(subs[[1]]$method, want, label = paste(n, "states"))
+    # The subject's methods as C holds them: expm asked for by name is run
+    # at 19 and 20 states and refused, as an argument, at 21.
+    st <- test_c_api(m, subs[[1]], subs[[1]], "method_expm")
+    expect_identical(st, if (n <= 20L) 0L else 17L, label = paste(n, "states"))
+    # The subject's own method gives what pmx_ode_solve() gives.
+    r <- pmx_ode_subject_eval(m, subs[[1]], c(k = 1), sigma = list(x1 = add(1)))
+    expect_identical(r$pred, pmx_ode_solve(m, ev, c(k = 1))$x1, label = paste(n, "states"))
+  }
+})
