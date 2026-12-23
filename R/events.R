@@ -75,6 +75,14 @@ as_records <- function(events, model) {
   up <- toupper(names(d))
   hit <- up %in% event_columns
   names(d)[hit] <- up[hit]
+  # A column given twice, in any case, would be read by whichever came
+  # first (#58).
+  twice <- names(d)[duplicated(names(d)) & names(d) %in% c(event_columns, model$params)]
+  if (length(twice)) {
+    pmx_abort("pmx_ode_error_events", paste0(
+      "The event table has more than one ", twice[1], " column, in some case."),
+      row = NA_integer_, rule = paste0(twice[1], " must be given once"))
+  }
   if (!"TIME" %in% names(d)) {
     pmx_abort("pmx_ode_error_events", "The event table has no TIME column.",
               row = NA_integer_, rule = "TIME is required")

@@ -100,3 +100,35 @@ test_that("a missing ID is refused at its row by pmx_ode_solve() and pmx_ode_sub
     expect_identical(err$row, 1L)
   }
 })
+
+test_that("repeated parameter names are refused (#58)", {
+  m <- pmx_ode_model("d/dt(central) <- -k * central\ncp <- central")
+  ev <- pmx_ode_events(amt = 10, time = 1)
+  expect_error(pmx_ode_solve(m, ev, c(k = 1, k = 2)), class = "pmx_ode_error_argument")
+  expect_error(pmx_ode_solve(m, ev, c(k = 1, k = 1)), class = "pmx_ode_error_argument")
+  expect_error(pmx_ode_sim(m, ev, theta = c(k = 1, k = 2)), class = "pmx_ode_error_argument")
+  # One name once is the value used.
+  expect_identical(pmx_ode_solve(m, ev, c(k = 2))$cp, 10 * exp(-2))
+})
+
+test_that("event or covariate columns that repeat, in any case, are refused in either order (#58)", {
+  m <- pmx_ode_model("d/dt(central) <- -k * central\ncp <- central * wt")
+  base <- data.frame(ID = 1, TIME = c(0, 1), EVID = c(1, 0), AMT = c(10, 0), wt = 2)
+  extra <- list(
+    time = c(0, 5),
+    amt = c(5, 0),
+    id = c(2, 2),
+    Evid = c(1, 0),
+    wt = c(3, 3)
+  )
+  expect_identical(pmx_ode_solve(m, base, c(k = 0.1))$cp, 10 * exp(-0.1) * 2)
+  for (col in names(extra)) {
+    add <- stats::setNames(data.frame(extra[[col]]), col)
+    for (d in list(cbind(base, add), cbind(add, base))) {
+      err <- expect_error(pmx_ode_solve(m, d, c(k = 0.1)), class = "pmx_ode_error_events",
+                          label = col)
+      expect_identical(err$row, NA_integer_, label = col)
+      expect_error(pmx_ode_subjects(m, d), class = "pmx_ode_error_events", label = col)
+    }
+  }
+})

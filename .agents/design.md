@@ -591,6 +591,10 @@ rxode2 or mrgsolve read a case otherwise.
   `pmx_ode_solve()`, `pmx_ode_subjects()` and `pmx_ode_sim()` alike
   (decided 2026-12-23, #57: it names no subject, and grouping it would
   differ between routes).
+- **Repeated names:** an event column given twice in any case (`TIME`
+  and `time`), a covariate column given twice, and a parameter named
+  twice in `params` are refused (decided 2026-12-23, #58: the first match
+  would win, so the column order would change the result).
 
 ### 6.3 Numerics
 

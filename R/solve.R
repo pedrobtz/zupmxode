@@ -106,6 +106,11 @@ pmx_ode_solve <- function(model, events, params = double()) {
     pmx_abort("pmx_ode_error_argument", "`params` must be a named numeric vector.",
               call = sys.call())
   }
+  if (anyDuplicated(names(params))) {
+    pmx_abort("pmx_ode_error_argument", paste0(
+      "`params` names `", names(params)[anyDuplicated(names(params))], "` more than once."),
+      call = sys.call())
+  }
   rec <- as_records(events, model)
   opts <- solve_options(model)
   n <- length(rec$time)
