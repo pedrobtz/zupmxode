@@ -591,6 +591,14 @@ rxode2 or mrgsolve read a case otherwise.
   `pmx_ode_solve()`, `pmx_ode_subjects()` and `pmx_ode_sim()` alike
   (decided 2026-12-23, #57: it names no subject, and grouping it would
   differ between routes).
+- **Column types:** every event column but `CMT` and `ID`, and every
+  covariate column, must be plain numbers (numeric or logical, one value
+  per record); a factor, character, `Date`, `POSIXct`, `difftime`, matrix
+  or list column is refused at row 1. `CMT` may also be names (character
+  or factor); `ID` may be any atomic vector. `pmx_ode_events()` refuses
+  such an argument with `pmx_ode_error_argument`, as it has no rows yet
+  (decided 2026-12-23, #47: a factor's codes or a date's days were read
+  as the values).
 - **Repeated names:** an event column given twice in any case (`TIME`
   and `time`), a covariate column given twice, and a parameter named
   twice in `params` are refused (decided 2026-12-23, #58: the first match

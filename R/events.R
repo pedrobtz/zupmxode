@@ -25,6 +25,11 @@ event_columns <- c("ID", "TIME", "EVID", "AMT", "CMT", "RATE", "DUR", "II", "MDV
 #' @return A data frame of class `pmx_ode_events` with columns ID, TIME,
 #'   EVID, AMT, CMT, RATE, DUR, II, ADDL and SS, sorted by time with doses
 #'   before observations at the same time.
+#' @section Errors:
+#' `pmx_ode_error_argument` for an argument that is not a plain numeric
+#' vector (a factor, a character vector, a date or a matrix): its codes or
+#' cells would be read as something else. The table's rules are checked
+#' when it is solved.
 #' @examples
 #' pmx_ode_events(amt = 100, ii = 24, addl = 6, cmt = "depot",
 #'                time = seq(0, 168, by = 24))
@@ -32,6 +37,20 @@ event_columns <- c("ID", "TIME", "EVID", "AMT", "CMT", "RATE", "DUR", "II", "MDV
 pmx_ode_events <- function(amt = double(), cmt = 1L, time = double(),
                            dose_time = 0, ii = 0, addl = 0L, rate = 0,
                            dur = 0, ss = 0L, id = 1L) {
+  # Numbers as given: a factor's codes, a date's days or a matrix's cells
+  # would be read as something else (#47).
+  given <- list(amt = amt, time = time, dose_time = dose_time, ii = ii, addl = addl,
+                rate = rate, dur = dur, ss = ss)
+  for (arg in names(given)) {
+    if (!plain_numbers(given[[arg]])) {
+      pmx_abort("pmx_ode_error_argument", paste0("`", arg, "` must be a numeric vector."),
+                call = sys.call())
+    }
+  }
+  if (!is.null(dim(cmt)) || !(is.numeric(cmt) || is.character(cmt) || is.factor(cmt))) {
+    pmx_abort("pmx_ode_error_argument",
+              "`cmt` must be a vector of compartment names or numbers.", call = sys.call())
+  }
   n <- if (length(amt)) max(length(amt), length(dose_time)) else 0L
   rec <- function(x) rep_len(x, n)
   doses <- data.frame(
@@ -56,6 +75,12 @@ pmx_ode_events <- function(amt = double(), cmt = 1L, time = double(),
   d <- d[order(d$ID, d$TIME, d$EVID == 0L), , drop = FALSE]
   rownames(d) <- NULL
   structure(d, class = c("pmx_ode_events", "data.frame"))
+}
+
+# Plain numbers: numeric or logical, with no dimensions. A factor, a
+# character vector, a Date, a POSIXct or a difftime is none of these.
+plain_numbers <- function(x) {
+  is.null(dim(x)) && (is.numeric(x) || is.logical(x))
 }
 
 abort_events <- function(row, rule, call = NULL) {
@@ -88,9 +113,15 @@ as_records <- function(events, model) {
               row = NA_integer_, rule = "TIME is required")
   }
   n <- nrow(d)
+  # One value per record: a matrix or list column holds something else.
+  for (col in intersect(names(d), event_columns)) {
+    if (!is.null(dim(d[[col]])) || is.list(d[[col]])) {
+      abort_events(1L, paste0(col, " must be a vector"))
+    }
+  }
   num <- function(col, default) {
     x <- if (col %in% names(d)) d[[col]] else rep(default, n)
-    if (!is.numeric(x) && !is.logical(x)) {
+    if (!plain_numbers(x)) {
       abort_events(1L, paste0(col, " must be numeric"))
     }
     x <- as.double(x)
@@ -125,6 +156,9 @@ as_records <- function(events, model) {
     cmt <- num("CMT", 1)
   }
   covariates <- intersect(setdiff(names(d), c(event_columns, "ID")), model$params)
+  for (cv in covariates) {
+    if (!plain_numbers(d[[cv]])) abort_events(1L, paste0("covariate ", cv, " must be numeric"))
+  }
   id <- if ("ID" %in% names(d)) d$ID else rep(1L, n)
   # A missing ID belongs to no subject: refused, on every route alike (#57).
   bad <- which(is.na(id))

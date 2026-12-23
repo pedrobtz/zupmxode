@@ -132,3 +132,70 @@ test_that("event or covariate columns that repeat, in any case, are refused in e
     }
   }
 })
+
+test_that("a covariate or event column that is not plain numbers is refused on both routes (#47)", {
+  m <- pmx_ode_model("d/dt(central) <- -k / wt * central\ncp <- central")
+  base <- data.frame(ID = 1, TIME = c(0, 1), EVID = c(1, 0), AMT = c(10, 0), CMT = 1, II = 0,
+                     wt = 2)
+  not_numbers <- list(
+    factor = function(x) factor(x),
+    character = function(x) as.character(x),
+    Date = function(x) as.Date(x, origin = "1970-01-01"),
+    POSIXct = function(x) as.POSIXct(x, origin = "1970-01-01", tz = "UTC"),
+    difftime = function(x) as.difftime(x, units = "hours"),
+    matrix = function(x) matrix(x, length(x), 2),
+    list = function(x) I(as.list(x))
+  )
+  for (col in c("wt", "TIME", "AMT", "EVID", "CMT", "II", "ID")) {
+    for (type in names(not_numbers)) {
+      # CMT by name is allowed, as a factor too.
+      if (col == "CMT" && type %in% c("factor", "character")) next
+      # ID may be any atomic vector.
+      if (col == "ID" && !type %in% c("matrix", "list")) next
+      d <- base
+      d[[col]] <- not_numbers[[type]](d[[col]])
+      label <- paste(col, type)
+      err <- expect_error(pmx_ode_solve(m, d, c(k = 0.1)), class = "pmx_ode_error_events",
+                          label = label)
+      expect_identical(err$row, 1L, label = label)
+      err <- expect_error(pmx_ode_subjects(m, d), class = "pmx_ode_error_events",
+                          label = label)
+      expect_identical(err$row, 1L, label = label)
+    }
+  }
+  # Integers and logicals are numbers: the doubles' result.
+  want <- pmx_ode_solve(m, base, c(k = 0.1))
+  expect_equal(want$cp, 10 * exp(-0.1 / 2), tolerance = 1e-12)
+  int <- base
+  int[] <- lapply(int, as.integer)
+  expect_identical(pmx_ode_solve(m, int, c(k = 0.1))$cp, want$cp)
+  expect_identical(pmx_ode_subject_eval(m, pmx_ode_subjects(m, int)[[1]], c(k = 0.1),
+                                        sigma = list(cp = add(1)))$pred, want$cp)
+  lgl <- base
+  lgl$wt <- TRUE
+  one <- base
+  one$wt <- 1
+  expect_identical(pmx_ode_solve(m, lgl, c(k = 0.1)), pmx_ode_solve(m, one, c(k = 0.1)))
+})
+
+test_that("pmx_ode_events() refuses arguments that are not plain numbers (#47)", {
+  not_numbers <- list(
+    factor = factor(c("100", "50")),
+    character = c("100", "50"),
+    Date = as.Date(c(0, 12), origin = "1970-01-01"),
+    POSIXct = as.POSIXct(c(0, 12), origin = "1970-01-01", tz = "UTC"),
+    matrix = matrix(c(100, 50), 2, 2),
+    list = list(100, 50)
+  )
+  for (arg in c("amt", "time", "dose_time", "ii", "addl", "rate", "dur", "ss")) {
+    for (type in names(not_numbers)) {
+      args <- list(amt = c(100, 50), time = c(2, 10))
+      args[[arg]] <- not_numbers[[type]]
+      expect_error(do.call(pmx_ode_events, args), class = "pmx_ode_error_argument",
+                   label = paste(arg, type))
+    }
+  }
+  # Integers are numbers: the doubles' table.
+  expect_identical(pmx_ode_events(amt = 100L, dose_time = 0L, time = 2L, ii = 12L, addl = 1),
+                   pmx_ode_events(amt = 100, dose_time = 0, time = 2, ii = 12, addl = 1))
+})
