@@ -138,3 +138,21 @@ test_that("an incomplete linCmt() set, an empty model and an unbraced one are co
   expect_identical(err$construct, "model")
   expect_match(err$alternative, "{", fixed = TRUE)
 })
+
+test_that("a linCmt() set that mixes parameterisations is refused (#60)", {
+  mixed <- c(
+    "cl <- 1\nv <- 10\nk <- 3\ncp <- linCmt()",
+    "k <- 1\nv <- 10\nq <- 2\nvp <- 20\ncp <- linCmt()",
+    "k <- 1\nv <- 10\nk12 <- 2\nk21 <- 1\nvp <- 20\ncp <- linCmt()",
+    "cl <- 1\nv <- 10\nk12 <- 2\nk21 <- 1\ncp <- linCmt()",
+    "cl <- 1\nv <- 10\nq <- 2\nvp <- 20\nk13 <- 2\nk31 <- 1\ncp <- linCmt()",
+    "cl <- 1\nv <- 10\nvp <- 20\ncp <- linCmt()"
+  )
+  for (text in mixed) expect_compile_error(text, "linCmt()")
+  # Each set alone is fine: micro-constants, k = cl / v = 0.1 either way.
+  for (text in c("k <- 0.1\nv <- 10\ncp <- linCmt()", "cl <- 1\nv <- 10\ncp <- linCmt()")) {
+    got <- pmx_ode_solve(pmx_ode_model(text),
+                         pmx_ode_events(amt = 100, cmt = "central", time = 1:2))
+    expect_equal(got$central, 100 * exp(-0.1 * 1:2), tolerance = 1e-13, label = text)
+  }
+})

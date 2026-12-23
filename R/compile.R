@@ -305,6 +305,16 @@ lincmt_resolve <- function(assigned, st) {
     if (length(hit)) hit else NA_character_
   }
   p <- vapply(names(lincmt_names), pick, "")
+  # Clearances and volumes, or micro-constants, never both: one would be
+  # silently ignored.
+  micro_set <- stats::na.omit(p[c("k", "k12", "k21", "k13", "k31")])
+  macro_set <- stats::na.omit(p[c("cl", "q", "vp", "q2", "vp2")])
+  if (length(micro_set) && length(macro_set)) {
+    abort_compile("linCmt()", st, paste0(
+      "linCmt() with both clearances or volumes (", paste(macro_set, collapse = ", "),
+      ") and micro-constants (", paste(micro_set, collapse = ", "), ")"),
+      "one parameterisation: cl, v, q, vp, q2, vp2, or k, v, k12, k21, k13, k31")
+  }
   # Each set needs its partner: a rate in without its rate out, a second
   # peripheral compartment without the first.
   needs <- function(key, with) {

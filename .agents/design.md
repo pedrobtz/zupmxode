@@ -547,6 +547,11 @@ Details decided when the compiler was built (2026-11-15, Stage 3):
   `linCmt()` is written at the top level only, never inside an `if`
   (2026-12-23, #53: on one path its compartments would have no
   equations), and a `d/dt()` inside an `if` is a derivative like any other.
+  A set must be one parameterisation and complete: clearances and volumes
+  mixed with micro-constants, or a rate without its partner (`q` without
+  `vp`, `k12` without `k21`, a third compartment without the second), is
+  a compile error (2026-12-23, #59, #60: one name was silently ignored, or
+  the generator failed).
 - **`pre`** holds lags, bioavailabilities, rates, durations and initial
   amounts, which may depend on parameters and covariates but not on a
   compartment or on time.
