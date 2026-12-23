@@ -669,6 +669,12 @@ Stage 1):
   `ADDL` without `II`, unknown compartment).
 - Solver failures return `NA` for the subject with a warning naming the
   subject and the time, never an error that loses the other subjects.
+  The matrix exponential's two failures, a system matrix that is not
+  finite and a linear system with no steady state, are solver failures
+  too, `NA` from the record where they happen (decided 2026-12-23, #46:
+  they were errors of the whole solve). The closed form's rate constants
+  that are not positive are still an error, as `pmx_ode_solve()`
+  documents.
 - The C API returns status codes; it never calls `error()`. MIR errors
   reach this package as `zumir` status codes, never as a process exit
   (RFC 0073 D4).

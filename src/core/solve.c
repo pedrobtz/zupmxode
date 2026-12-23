@@ -412,11 +412,13 @@ void zpx_solve_subject(const zpx_blocks *b, const zpx_solve_opts *o, zpx_record 
       if (method == ZPX_M_CLOSED) {
         zpx_lin_step(&L, e->time - t, A.y, A.r);
       } else if (method == ZPX_M_EXPM) {
+        /* A matrix that is not finite (a parameter gone infinite or NaN)
+         * is a failure of this subject from t, as LSODA's and
+         * Dormand-Prince's are: NA from here, never an error that loses
+         * the other subjects (design §8, #46). */
         if (lin_step(A.ls, e->time - t, A.y, A.r) != 0) {
-          res->error = ZPX_SOLVE_E_SOLVER;
-          res->message = "the linear system's matrix is not finite";
-          res->error_row = e->rec;
-          return;
+          st = 1;
+          reached = t;
         }
       } else {
         long last = i;
@@ -546,10 +548,13 @@ void zpx_solve_subject(const zpx_blocks *b, const zpx_solve_opts *o, zpx_record 
           int bad = lin_ss(A.ls, kind, e->ii, e->dur, v, A.s);
           memcpy(A.ls->c, saved, sizeof(double) * (size_t) ny);
           if (bad) {
-            res->error = ZPX_SOLVE_E_SOLVER;
-            res->message = "the linear system has no steady state";
-            res->error_row = e->rec;
-            return;
+            /* No steady state (I - exp(A II) singular, or the matrix not
+             * finite): the subject fails here, NA from this record on
+             * (design §8, #46). */
+            failed = 1;
+            res->failed_at = t;
+            res->failed_row = e->rec;
+            break;
           }
         }
         for (int j = 0; j < ny; j++) A.y[j] += A.s[j];
