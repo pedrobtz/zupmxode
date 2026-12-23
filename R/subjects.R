@@ -60,7 +60,11 @@ pmx_ode_subjects <- function(model, data, eta = NULL) {
   }
   eta <- model$params[model$params %in% eta]
   theta <- setdiff(model$params, c(eta, covs))
-  kind <- ifelse(model$params %in% theta, 0L, ifelse(model$params %in% eta, 1L, 2L))
+  # 0 theta, 1 eta, 2 covariate; integer even for a model with no
+  # parameters, where ifelse() would give logical(0) (#56).
+  kind <- integer(length(model$params))
+  kind[model$params %in% eta] <- 1L
+  kind[model$params %in% covs] <- 2L
   index <- vapply(seq_along(model$params), function(p) {
     name <- model$params[p]
     as.integer(switch(kind[p] + 1L, match(name, theta), match(name, eta), match(name, covs)) - 1L)
@@ -84,7 +88,8 @@ pmx_ode_subjects <- function(model, data, eta = NULL) {
                c(length(theta), length(eta)), as.integer(c(method_codes[[method]], sum(2^(0:3)[allowed]))),
                c(opts$rtol, opts$atol, opts$ss_tol, opts$ss_cap), lc)
     structure(list(id = id, time = rec$time[i][rec$evid[i] == 0L], rows = i, ptr = p,
-                   theta = theta, eta = eta, method = method),
+                   theta = theta, eta = eta, method = method, off = off,
+                   tolerances = unlist(opts[solver_tolerances])),
               class = "pmx_ode_subject")
   })
   structure(subs, class = "pmx_ode_subjects", theta = theta, eta = eta)
@@ -123,13 +128,14 @@ print.pmx_ode_subjects <- function(x, ...) {
 #'   "eta")`), in any order.
 #' @param sigma The output and its error model, a list of one element, as
 #'   in [pmx_ode_sim()]: `list(cp = prop(0.1))`.
-#' @param tol The general solvers' tolerances, `c(rtol, atol)`; `NULL` for
-#'   the model's.
+#' @param tol The general solvers' tolerances, `c(rtol, atol)`, both
+#'   positive and finite; `NULL` (or `c(0, 0)`) for the model's.
 #' @return A list with `time`, `pred` and `var`, one value each per
 #'   observation record.
 #' @section Errors:
 #' `pmx_ode_error_argument` for arguments that do not match the subject
-#' and model, or a subject saved and loaded again; `pmx_ode_error_events`
+#' and model, a model whose solver or tolerances differ from those the
+#' subject was prepared with, or a subject saved and loaded again; `pmx_ode_error_events`
 #' and `pmx_ode_error_solver` as for [pmx_ode_solve()].
 #' @section Warnings:
 #' `pmx_ode_warning_solver` when the solver fails: `pred` and `var` are
@@ -157,6 +163,17 @@ pmx_ode_subject_eval <- function(model, subject, theta = double(), eta = double(
     }
     as.double(x[names])
   }
+  # The solver and tolerances are fixed when the subject is prepared: a
+  # model that would choose others is refused, not evaluated with the
+  # prepared ones (#61).
+  opts <- solve_options(model)
+  method <- subject_method(model, opts, list(evid = if (subject$off) 2L else 0L,
+                                             cmt = if (subject$off) -1L else 1L))
+  if (!identical(method, subject$method) ||
+        !identical(unlist(opts[solver_tolerances]), subject$tolerances)) {
+    arg(paste0("`subject` was prepared for another solver or other tolerances (the ",
+               subject$method, " solver); prepare it again with pmx_ode_subjects() for this model."))
+  }
   th <- pick(theta, subject$theta, "theta")
   et <- pick(eta, subject$eta, "eta")
   sigma <- check_sigma(sigma, model, call)
@@ -167,8 +184,9 @@ pmx_ode_subject_eval <- function(model, subject, theta = double(), eta = double(
   sd_prop <- if (is.null(r$prop)) 0 else r$prop
   output <- match(names(sigma), c(model$states, model$captures)) - 1L
   if (is.null(tol)) tol <- c(0, 0)
-  if (!is.numeric(tol) || length(tol) != 2L || anyNA(tol) || any(tol <= 0 & tol != 0)) {
-    arg("`tol` must be c(rtol, atol), both positive.")
+  if (!is.numeric(tol) || length(tol) != 2L || anyNA(tol) ||
+        !(all(tol == 0) || all(is.finite(tol) & tol > 0))) {
+    arg("`tol` must be c(rtol, atol), both positive and finite, or NULL for the model's.")
   }
   res <- .Call(zpx_subject_eval_r, model_ptr(model), subject$ptr, th, et,
                c(output, err, sd_add, sd_prop, -1, tol))

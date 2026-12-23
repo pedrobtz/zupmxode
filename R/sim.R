@@ -108,6 +108,11 @@ pmx_ode_sim <- function(
   }
   idcol <- which(toupper(names(d)) == "ID")[1]
   id <- if (is.na(idcol)) rep(1L, nrow(d)) else d[[idcol]]
+  # Refused before one subject is copied n times, as pmx_ode_solve() does (#57).
+  missing_id <- which(is.na(id))
+  if (length(missing_id)) {
+    abort_events(missing_id[1], "ID is missing")
+  }
   ids <- unique(id)
   if (!is.null(n)) {
     if (

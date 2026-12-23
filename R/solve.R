@@ -23,6 +23,9 @@ solve_options <- function(model) {
   o
 }
 
+# The options a prepared subject keeps (R/subjects.R).
+solver_tolerances <- c("rtol", "atol", "ss_tol", "ss_cap")
+
 # The solver `auto` chooses for a model, and why.
 auto_method <- function(model) {
   ny <- length(model$states)
@@ -105,6 +108,11 @@ pmx_ode_solve <- function(model, events, params = double()) {
   if (!is.numeric(params) || (length(params) && is.null(names(params)))) {
     pmx_abort("pmx_ode_error_argument", "`params` must be a named numeric vector.",
               call = sys.call())
+  }
+  if (anyDuplicated(names(params))) {
+    pmx_abort("pmx_ode_error_argument", paste0(
+      "`params` names `", names(params)[anyDuplicated(names(params))], "` more than once."),
+      call = sys.call())
   }
   rec <- as_records(events, model)
   opts <- solve_options(model)
