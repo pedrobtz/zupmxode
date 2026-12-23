@@ -51,8 +51,9 @@ element of \code{amt} (recycled with \code{dose_time}, \code{cmt}, \code{rate}, 
 
 \code{pmx_ode_error_argument} for an argument that is not a plain numeric
 vector (a factor, a character vector, a date or a matrix): its codes or
-cells would be read as something else. The table's rules are checked
-when it is solved.
+cells would be read as something else; and for \code{addl}, \code{ss} or a
+numeric \code{cmt} that is not whole numbers in R's integer range. The
+table's rules are checked when it is solved.
 }
 
 \examples{

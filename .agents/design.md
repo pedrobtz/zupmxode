@@ -599,6 +599,11 @@ rxode2 or mrgsolve read a case otherwise.
   such an argument with `pmx_ode_error_argument`, as it has no rows yet
   (decided 2026-12-23, #47: a factor's codes or a date's days were read
   as the values).
+- **Whole numbers:** `EVID`, a numeric `CMT`, `ADDL` and `SS` must be
+  whole numbers within R's integer range, refused at the first row that
+  is not (and by `pmx_ode_events()` for `addl`, `ss` and `cmt`) (decided
+  2026-12-23, #48: they were truncated, so EVID 1.7 was a dose and
+  ADDL 2.9 two additional doses).
 - **Repeated names:** an event column given twice in any case (`TIME`
   and `time`), a covariate column given twice, and a parameter named
   twice in `params` are refused (decided 2026-12-23, #58: the first match

@@ -199,3 +199,68 @@ test_that("pmx_ode_events() refuses arguments that are not plain numbers (#47)",
   expect_identical(pmx_ode_events(amt = 100L, dose_time = 0L, time = 2L, ii = 12L, addl = 1),
                    pmx_ode_events(amt = 100, dose_time = 0, time = 2, ii = 12, addl = 1))
 })
+
+test_that("EVID, CMT, ADDL and SS must be whole numbers in R's integer range (#48)", {
+  m <- pmx_ode_model("d/dt(depot) <- -ka * depot\nd/dt(central) <- ka * depot - k * central")
+  p <- c(ka = 1, k = 0.1)
+  # Row 2 is a dose with an interval, so each column's value there is read.
+  base <- data.frame(TIME = c(0, 0, 50), EVID = c(0, 1, 0), AMT = c(0, 10, 0),
+                     CMT = c(1, 1, 2), II = c(0, 12, 0), ADDL = 0, SS = 0)
+  big <- .Machine$integer.max + 1
+  refused <- list(EVID = c(1.5, 0.5, big, Inf), CMT = c(1.5, 1.9, big, -big),
+                  ADDL = c(2.5, 2.9, big, Inf), SS = c(1.5, 0.5, big))
+  for (col in names(refused)) {
+    for (x in refused[[col]]) {
+      d <- base
+      d[[col]][2] <- x
+      label <- paste(col, x)
+      err <- expect_error(sched_timeline(m, d, p), class = "pmx_ode_error_events", label = label)
+      expect_identical(err$row, 2L, label = label)
+      err <- expect_error(pmx_ode_solve(m, d, p), class = "pmx_ode_error_events", label = label)
+      expect_identical(err$row, 2L, label = label)
+      err <- expect_error(pmx_ode_subjects(m, d), class = "pmx_ode_error_events", label = label)
+      expect_identical(err$row, 2L, label = label)
+    }
+  }
+  # The whole numbers on either side are read as given: the doses written
+  # out by hand.
+  doses <- function(d) {
+    t <- sched_timeline(m, d, p)
+    t[t$kind == "bolus", c("time", "cmt")]
+  }
+  for (addl in c(2, 3)) {
+    d <- base
+    d$ADDL[2] <- addl
+    expect_identical(doses(d)$time, 12 * (0:addl))
+  }
+  for (cmt in c(1, 2)) {
+    d <- base
+    d$CMT[2] <- cmt
+    expect_identical(doses(d)$cmt, as.integer(cmt))
+  }
+  d <- base
+  d$EVID[2] <- 2
+  d$AMT[2] <- 0
+  expect_identical(nrow(doses(d)), 0L)
+  expect_identical(sched_timeline(m, d, p)$kind, c("obs", "on", "obs"))
+  for (ss in c(1, 2)) {
+    d <- base
+    d$SS[2] <- ss
+    expect_identical(sched_timeline(m, d, p)$ss[2], as.integer(ss))
+  }
+})
+
+test_that("pmx_ode_events() refuses ADDL, SS and CMT that are not whole numbers (#48)", {
+  big <- .Machine$integer.max + 1
+  for (bad in list(list(addl = 2.5), list(addl = big), list(addl = Inf), list(ss = 1.5),
+                   list(ss = big), list(cmt = 1.5), list(cmt = big), list(addl = NA))) {
+    expect_error(do.call(pmx_ode_events, c(list(amt = 1, ii = 12), bad)),
+                 class = "pmx_ode_error_argument", label = names(bad))
+  }
+  for (addl in c(2, 3)) {
+    e <- pmx_ode_events(amt = 1, ii = 12, addl = addl)
+    expect_identical(e$ADDL, as.integer(addl))
+  }
+  expect_identical(pmx_ode_events(amt = 1, ii = 12, ss = 2)$SS, 2L)
+  expect_identical(pmx_ode_events(amt = 1, cmt = 2)$CMT, 2)
+})
