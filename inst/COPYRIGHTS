@@ -1,0 +1,16 @@
+zupmxode bundles liblsoda in src/vendor/liblsoda/
+(https://github.com/sdwfrost/liblsoda, commit
+16e49b428482e2efb552b0b4816a8ff8221e7efe, MIT licence; the full text is in
+src/vendor/liblsoda/LICENSE), patched by tools/vendor/liblsoda.sh.
+
+liblsoda: Copyright (c) 2016 Simon Frost, MIT licence.
+
+src/vendor/liblsoda/lsoda.c: Copyright (c) 2011 McWilliam Cosmology Center,
+Carnegie Mellon University, MIT/X11 licence; the reentrant version by Yu
+Feng, from Heng Li's C translation of LSODA.
+
+LSODA (ODEPACK, Lawrence Livermore National Laboratory): Linda R. Petzold
+and Alan C. Hindmarsh.
+
+The rest of zupmxode: Copyright (c) 2026 zupmxode authors, MIT licence (see
+LICENSE).
