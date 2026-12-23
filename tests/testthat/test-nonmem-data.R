@@ -56,6 +56,9 @@ test_that("NONMEM's DV, MDV, lowercase names and numbered compartments read as N
   extra <- nm[1, ]
   extra$time <- 0.1
   extra$amt <- 0
+  # Not a dose, so no ADDL or II either (#49).
+  extra$addl <- 0
+  extra$ii <- 0
   before <- nm$time <= extra$time
   nm2 <- rbind(nm[before, ], extra, nm[!before, ])
   expect_identical(pmx_ode_solve(m, nm2, c$params), want)

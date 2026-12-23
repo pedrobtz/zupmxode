@@ -586,6 +586,10 @@ rxode2 or mrgsolve read a case otherwise.
   each record carrying its value, so a value holds from its record until
   the next (last observation carried forward); the model's lag and
   bioavailability are taken at the dose's record.
+- **Dose columns on other records:** `AMT`, `RATE`, `DUR`, `SS`, `ADDL`
+  and `II` belong to a dose; on any other record a non-zero one is an
+  error at its row, never ignored (decided 2026-12-23, #49: `ADDL` and
+  `II` were accepted on an observation and did nothing).
 - **Limits:** one subject's timeline holds at most 10^6 entries.
 
 ### 6.3 Numerics

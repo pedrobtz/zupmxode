@@ -16,8 +16,9 @@ const char *zpx_sched_error_message(int error) {
   case ZPX_SCHED_E_MRATE: return "RATE is -1 but the model's rate() for the compartment is not > 0";
   case ZPX_SCHED_E_MDUR: return "RATE is -2 but the model's dur() for the compartment is not > 0";
   case ZPX_SCHED_E_DUR: return "DUR must be >= 0, and 0 when RATE is given";
-  case ZPX_SCHED_E_ADDL: return "ADDL must be >= 0, and needs II > 0";
-  case ZPX_SCHED_E_II: return "II must be a finite interval >= 0";
+  case ZPX_SCHED_E_ADDL:
+    return "ADDL must be >= 0 on a dose, where it needs II > 0, and 0 on any other record";
+  case ZPX_SCHED_E_II: return "II must be a finite interval >= 0 on a dose and 0 on any other record";
   case ZPX_SCHED_E_SS:
     return "SS must be 0, 1 or 2, only on a dose, and needs II > 0 unless the dose is an infusion";
   case ZPX_SCHED_E_LAGF:
@@ -87,6 +88,11 @@ static int check(const zpx_record *r, double prev_time, int ncmt) {
     int inf = infusion(r, &rate, &dur);
     if (!(r->ii > 0) && !inf) return ZPX_SCHED_E_SS;
   }
+  /* ADDL and II mean nothing on a record that is not a dose: refused, as
+   * AMT, RATE, DUR and SS are, rather than ignored (#49). After SS, so an
+   * observation with SS and II is still the SS rule's. */
+  if (!dose && r->addl != 0) return ZPX_SCHED_E_ADDL;
+  if (!dose && r->ii != 0) return ZPX_SCHED_E_II;
   return ZPX_SCHED_OK;
 }
 
