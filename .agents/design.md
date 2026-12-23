@@ -443,6 +443,13 @@ How it was built (decided 2026-11-16, Stage 10; `inst/include/zupmxode.h`):
   of function pointers; the header is plain C99 and its loader,
   `zupmxode_api_load()`, compiles only where `R_ext/Rdynload.h` was
   included first.
+- **The model at evaluation chooses nothing new.** `pmx_ode_subject_eval()`
+  refuses, with `pmx_ode_error_argument`, a model whose solver (as
+  `pmx_ode_method()` resolves it for that subject) or tolerances differ
+  from those the subject was prepared with; `tol` is `c(rtol, atol)`,
+  both positive and finite, or `NULL` (`c(0, 0)`) for the model's
+  (decided 2026-12-23, #61: the prepared solver was used silently, so the
+  predictions were not that model's `pmx_ode_solve()` doubles).
 - **Arenas are made on R's main thread**, sized for the subjects given;
   on the interpreter tier each holds its own context (zumir D10). The
   call itself allocates nothing but what LSODA allocates on the C heap

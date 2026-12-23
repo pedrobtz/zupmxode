@@ -23,6 +23,9 @@ solve_options <- function(model) {
   o
 }
 
+# The options a prepared subject keeps (R/subjects.R).
+solver_tolerances <- c("rtol", "atol", "ss_tol", "ss_cap")
+
 # The solver `auto` chooses for a model, and why.
 auto_method <- function(model) {
   ny <- length(model$states)

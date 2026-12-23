@@ -129,3 +129,48 @@ test_that("a model with no parameters is prepared and evaluates to pmx_ode_solve
   expect_identical(r$pred, want$a)
   expect_identical(r$time, c(1, 2))
 })
+
+test_that("a model whose solver differs from the prepared subject's is refused (#61)", {
+  cf <- pmx_ode_model("ka <- tka\ncl <- tcl\nv <- tv\ncp <- linCmt()")
+  p <- c(tka = 1.3, tcl = 2, tv = 15)
+  ev <- pmx_ode_events(amt = 100, cmt = "depot", time = c(1, 5, 9))
+  sigma <- list(cp = add(1))
+  subs <- pmx_ode_subjects(cf, ev)
+  for (method in c("lsoda", "dopri5", "expm")) {
+    expect_error(pmx_ode_subject_eval(pmx_ode_method(cf, method), subs[[1]], p, sigma = sigma),
+                 class = "pmx_ode_error_argument", label = method)
+  }
+  # The same solver by another name is the same: pmx_ode_solve()'s doubles.
+  closed <- pmx_ode_method(cf, "closed")
+  expect_identical(pmx_ode_subject_eval(closed, subs[[1]], p, sigma = sigma)$pred,
+                   pmx_ode_solve(closed, ev, p)$cp)
+  # Prepared for LSODA, evaluated with LSODA: its doubles, not the closed form's.
+  ls <- pmx_ode_method(cf, "lsoda")
+  r <- pmx_ode_subject_eval(ls, pmx_ode_subjects(ls, ev)[[1]], p, sigma = sigma)
+  expect_identical(r$pred, pmx_ode_solve(ls, ev, p)$cp)
+  expect_false(identical(r$pred, pmx_ode_solve(cf, ev, p)$cp))
+  expect_error(pmx_ode_subject_eval(cf, pmx_ode_subjects(ls, ev)[[1]], p, sigma = sigma),
+               class = "pmx_ode_error_argument")
+  # The model's tolerances are the prepared subject's too.
+  expect_error(pmx_ode_subject_eval(with_solver(ls, rtol = 1e-3), pmx_ode_subjects(ls, ev)[[1]],
+                                    p, sigma = sigma),
+               class = "pmx_ode_error_argument")
+})
+
+test_that("tol is both positive and finite, or both 0 for the model's (#61)", {
+  m <- thread_models()$general
+  ev <- population_events(1)
+  p <- c(ka = 0.8, vmax = 10, km = 2)
+  s <- pmx_ode_subjects(m, ev)[[1]]
+  sigma <- list(central = add(1))
+  for (tol in list(c(Inf, 0), c(1e-6, 0), c(0, 1e-8), c(Inf, Inf), c(1e-6, Inf),
+                   c(-1, 1e-8), c(NaN, 1e-8), c(NA, 1e-8), 1e-8, c(1e-6, 1e-8, 1), "a")) {
+    expect_error(pmx_ode_subject_eval(m, s, p, sigma = sigma, tol = tol),
+                 class = "pmx_ode_error_argument", label = format(tol))
+  }
+  model_tol <- pmx_ode_solve(m, ev, p)$central
+  expect_identical(pmx_ode_subject_eval(m, s, p, sigma = sigma)$pred, model_tol)
+  expect_identical(pmx_ode_subject_eval(m, s, p, sigma = sigma, tol = c(0, 0))$pred, model_tol)
+  expect_identical(pmx_ode_subject_eval(m, s, p, sigma = sigma, tol = c(1e-6, 1e-8))$pred,
+                   model_tol)
+})

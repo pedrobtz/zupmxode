@@ -24,8 +24,8 @@ was prepared with (\code{attr(subjects, "theta")} and \code{attr(subjects, "eta"
 \item{sigma}{The output and its error model, a list of one element, as
 in \code{\link[=pmx_ode_sim]{pmx_ode_sim()}}: \code{list(cp = prop(0.1))}.}
 
-\item{tol}{The general solvers' tolerances, \code{c(rtol, atol)}; \code{NULL} for
-the model's.}
+\item{tol}{The general solvers' tolerances, \code{c(rtol, atol)}, both
+positive and finite; \code{NULL} (or \code{c(0, 0)}) for the model's.}
 }
 \value{
 A list with \code{time}, \code{pred} and \code{var}, one value each per
@@ -46,7 +46,8 @@ and \code{lnorm(s)} gives \code{s^2}, the variance on the log scale.
 \section{Errors}{
 
 \code{pmx_ode_error_argument} for arguments that do not match the subject
-and model, or a subject saved and loaded again; \code{pmx_ode_error_events}
+and model, a model whose solver or tolerances differ from those the
+subject was prepared with, or a subject saved and loaded again; \code{pmx_ode_error_events}
 and \code{pmx_ode_error_solver} as for \code{\link[=pmx_ode_solve]{pmx_ode_solve()}}.
 }
 
