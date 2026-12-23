@@ -92,3 +92,22 @@ test_that("linCmt() inside an if is refused (#53)", {
   err <- expect_compile_error("d/dt(x) <- -k * x\nif (a > 0) x <- 2", "x <-", "x(0)")
   expect_identical(err$line, 2L)
 })
+
+test_that("reserved names and the result's columns are refused as compartments and outputs (#54)", {
+  for (name in c("t", "time", "pi", "id")) {
+    expect_compile_error(paste0("d/dt(", name, ") <- -k * ", name), paste0("d/dt(", name, ")"))
+    expect_compile_error(paste0("cmt(", name, ")\nd/dt(x) <- -k * x"), paste0("cmt(", name, ")"))
+  }
+  expect_compile_error("d/dt(x) <- -k * x\nid <- x * 2", "id <-")
+  expect_compile_error("cl <- 1\nv <- 10\nid <- linCmt()", "id <-")
+  # The compiler's own names for derivatives and dosing: `.d.x` is x's
+  # derivative, `.f.x` its bioavailability.
+  for (name in c(".d.x", ".lag.x", ".f.x", ".rate.x", ".dur.x", ".init.x")) {
+    expect_compile_error(paste0("d/dt(x) <- -k * x\n", name, " <- 2"), paste0(name, " <-"))
+  }
+  expect_compile_error("d/dt(.d.x) <- -k * .d.x", "d/dt(.d.x)")
+  # A name that only starts with a dot is the model's.
+  m <- pmx_ode_model("d/dt(x) <- -k * x\n.y <- 2 * x")
+  got <- pmx_ode_solve(m, pmx_ode_events(amt = 10, time = 1), c(k = 0.5))
+  expect_equal(got$.y, 20 * exp(-0.5), tolerance = 1e-5)
+})

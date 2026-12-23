@@ -102,6 +102,20 @@ special_fns <- c(alag = "lag", lag = "lag", f = "f", F = "f", rate = "rate",
 
 is_call_to <- function(e, name) is.call(e) && identical(e[[1]], as.name(name))
 
+# Names no compartment or output may take: the time and the constants the
+# language reads, the result's `id` and `time` columns, and the compiler's
+# own variables for derivatives and dosing (".d.x", ".f.x", ...).
+reserved_name <- function(name) {
+  name %in% c("t", "time", "pi", "id") ||
+    grepl("^[.](d|lag|f|rate|dur|init)[.]", name)
+}
+
+abort_reserved <- function(construct, st) {
+  abort_compile(construct, st,
+                "a reserved name (t, time, pi, id, or the compiler's .d., .lag., .f., .rate., .dur., .init.)",
+                "another name")
+}
+
 # One parsed statement as a node: assign, deriv, special, cmt or if.
 parse_stmt <- function(e, st) {
   if (is_call_to(e, "{")) {
@@ -124,10 +138,7 @@ parse_stmt <- function(e, st) {
     rhs <- e[[3]]
     if (is.name(lhs)) {
       name <- as.character(lhs)
-      if (name %in% c("t", "time", "pi")) {
-        abort_compile(paste0(name, " <-"), st, "an assignment to a reserved name",
-                      "another name")
-      }
+      if (reserved_name(name)) abort_reserved(paste0(name, " <-"), st)
       if (is_call_to(rhs, "linCmt")) {
         if (length(rhs) > 1) {
           abort_compile("linCmt(...)", st, "linCmt() with arguments", "linCmt()")
@@ -141,8 +152,9 @@ parse_stmt <- function(e, st) {
     if (is_call_to(lhs, "/") && identical(lhs[[2]], as.name("d")) &&
           is_call_to(lhs[[3]], "dt") && length(lhs[[3]]) == 2 &&
           is.name(lhs[[3]][[2]])) {
-      return(list(list(kind = "deriv", state = as.character(lhs[[3]][[2]]),
-                       expr = check_expr(rhs, st), st = st)))
+      state <- as.character(lhs[[3]][[2]])
+      if (reserved_name(state)) abort_reserved(paste0("d/dt(", state, ")"), st)
+      return(list(list(kind = "deriv", state = state, expr = check_expr(rhs, st), st = st)))
     }
     if (is.call(lhs) && is.name(lhs[[1]]) && length(lhs) == 2) {
       fn <- as.character(lhs[[1]])
@@ -162,7 +174,9 @@ parse_stmt <- function(e, st) {
                   "a name, d/dt(x), x(0), alag(x), f(x), rate(x) or dur(x)")
   }
   if (is_call_to(e, "cmt") && length(e) == 2 && is.name(e[[2]])) {
-    return(list(list(kind = "cmt", state = as.character(e[[2]]), st = st)))
+    state <- as.character(e[[2]])
+    if (reserved_name(state)) abort_reserved(paste0("cmt(", state, ")"), st)
+    return(list(list(kind = "cmt", state = state, st = st)))
   }
   if (is.call(e) && is.name(e[[1]])) unsupported(as.character(e[[1]]), st)
   abort_compile(paste(deparse(e), collapse = " "), st,

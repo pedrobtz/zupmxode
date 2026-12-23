@@ -533,6 +533,10 @@ Details decided when the compiler was built (2026-11-15, Stage 3):
   and an output; every name read and never assigned is a parameter, in
   order of first use. A local read on a path that has not assigned it is
   a compile error, rather than rxode2's value from an earlier call.
+  `t`, `time`, `pi` and `id`, and names starting with the compiler's
+  `.d.`, `.lag.`, `.f.`, `.rate.`, `.dur.` and `.init.`, are refused as
+  compartments and outputs (2026-12-23, #54: a compartment `t` read the
+  time, and `id` or `time` doubled a column of the result).
 - **`linCmt()`** becomes rxode2's compartments (`depot`, `central`,
   `peripheral1`, `peripheral2`) and their equations, from the
   parameterisations §4.3 names; the model is closed-form only when it has
