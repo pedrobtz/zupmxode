@@ -29,7 +29,7 @@ is the one §4.7 describes.
 | 10 | [Per-subject evaluation and the C API](#stage-10--per-subject-evaluation-and-the-c-api) | quick | [#12](https://github.com/pedrobtz/zupmxode/issues/12) | [#33](https://github.com/pedrobtz/zupmxode/pull/33) | 2026-11-16 |
 | 11 | [Benchmarks and README](#stage-11--benchmarks-and-readme) | quick | [#13](https://github.com/pedrobtz/zupmxode/issues/13) | [#38](https://github.com/pedrobtz/zupmxode/pull/38) | 2026-11-16 |
 | 12 | [Assurance](#stage-12--assurance) | full | [#14](https://github.com/pedrobtz/zupmxode/issues/14) | [#39](https://github.com/pedrobtz/zupmxode/pull/39) | 2026-11-16 |
-| 13 | [Full CI](#stage-13--full-ci) | full | [#15](https://github.com/pedrobtz/zupmxode/issues/15) | | |
+| 13 | [Full CI](#stage-13--full-ci) | full | [#15](https://github.com/pedrobtz/zupmxode/issues/15) | | 2026-12-23 |
 | 14 | [v0.1.0 readiness](#stage-14--v010-readiness) | full | [#16](https://github.com/pedrobtz/zupmxode/issues/16) | | |
 | 15 | [Review](#stage-15--review) | full | [#17](https://github.com/pedrobtz/zupmxode/issues/17) | | |
 
@@ -668,6 +668,15 @@ the default branch's code.
 - A full-profile run green on the pull request, a dispatched one green on
   the merge commit, and a dispatched step-100 gctorture run green on the
   pull request's last commit.
+
+**Done (2026-12-23).** The full set last ran on `main` (7db12e3) on
+2026-12-06, green, but without `nosuggests` and `nold`: the caller never
+turned them on. They are on now. Without Suggests, `tests/testthat.R`
+ended R CMD check with an ERROR at `library(testthat)`; it now runs only
+when testthat is installed. The valgrind finding on this issue was fixed
+in #27. The mutation survivors (run 47729252004, 686 of 1429 under
+`tests/c` alone, which does not run the R suite) go to the Review stage
+with the other test gaps.
 
 **Design.** [§12](design.md#12-acceptance-criteria-for-v010).
 
