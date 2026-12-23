@@ -718,6 +718,17 @@ compile_model <- function(model, opts = list()) {
       st$generated <- TRUE
       out <- c(out, lincmt_statements(lincmt, n$name, st))
     } else {
+      # The closed form reads linCmt()'s parameters at the end of `post`,
+      # the expanded equations at the call: a later assignment would make
+      # them differ.
+      again <- if (is.null(lincmt)) character() else
+        intersect(assigned_names(list(n)), stats::na.omit(lincmt$params))
+      if (length(again)) {
+        abort_compile(paste(again[1], "<-"), n$st,
+                      paste0("an assignment to linCmt()'s parameter `", again[1],
+                             "` after linCmt()"),
+                      paste0("one value of `", again[1], "` assigned before linCmt()"))
+      }
       out[[length(out) + 1L]] <- n
     }
   }

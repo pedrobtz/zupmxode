@@ -65,3 +65,17 @@ test_that("the corpus's one model outside the subset is refused for ifelse()", {
   }
   expect_identical(refused, c(lib_tgi_no_sat_expo = "ifelse"))
 })
+
+test_that("a linCmt() parameter assigned after linCmt() is refused (#52)", {
+  err <- expect_compile_error("v <- 10\ncl <- 1\ncp <- linCmt()\ncl <- 5", "cl <-",
+                              "before linCmt()")
+  expect_identical(err$line, 4L)
+  expect_compile_error("v <- 10\ncl <- 1\ncp <- linCmt()\nv <- 20", "v <-")
+  expect_compile_error("v <- 10\ncl <- 1\ncp <- linCmt()\nif (a > 0) cl <- 5", "cl <-")
+  expect_compile_error("V <- 10\nk <- 1\ncp <- linCmt()\nV <- 5", "V <-")
+  # Assigned twice before it is fine: the closed form and the expanded ODEs
+  # both read the last value.
+  m <- pmx_ode_model("v <- 10\ncl <- 5\ncl <- 1\ncp <- linCmt()")
+  got <- pmx_ode_solve(m, pmx_ode_events(amt = 100, cmt = "central", time = 1:2))
+  expect_equal(got$central, 100 * exp(-0.1 * 1:2), tolerance = 1e-13)
+})
