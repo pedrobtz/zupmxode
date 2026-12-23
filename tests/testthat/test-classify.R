@@ -30,3 +30,25 @@ test_that("each rule of the classifier", {
   expect_identical(cls("cl <- 1\nv <- 2\ncp <- linCmt()\nd/dt(e) <- k * (cp - e)"), "linear")
   expect_identical(cls("cl <- 1\nv <- 2\ncp <- linCmt()\nd/dt(e) <- k * cp * e"), "general")
 })
+
+test_that("an if's branches both count toward a local's kind (#42)", {
+  # dC/dt = -C^2 from 10: C(t) = 10 / (1 + 10 t), when `a` is the state.
+  t <- c(0.5, 1, 2)
+  exact <- 10 / (1 + 10 * t)
+  ev <- pmx_ode_events(amt = 10, cmt = "central", time = t)
+  models <- list(
+    list(text = "if (flag > 0) a <- central else a <- 1\nd/dt(central) <- -a * central",
+         flag = 1),
+    list(text = "a <- central\nif (flag > 0) a <- 1\nd/dt(central) <- -a * central",
+         flag = 0)
+  )
+  for (s in models) {
+    m <- pmx_ode_model(s$text)
+    expect_identical(m$class, "general", label = s$text)
+    got <- pmx_ode_solve(m, ev, c(flag = s$flag))$central
+    expect_equal(got, exact, tolerance = 1e-5, label = s$text)
+    tight <- pmx_ode_solve(with_solver(m, method = "dopri5", rtol = 1e-12, atol = 1e-14),
+                           ev, c(flag = s$flag))$central
+    expect_equal(tight, exact, tolerance = 1e-10, label = s$text)
+  }
+})

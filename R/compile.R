@@ -423,23 +423,29 @@ expr_kind <- function(x, kinds) {
 }
 
 classify <- function(nodes, states, has_lincmt) {
-  kinds <- stats::setNames(rep(1L, length(states)), states)
   derivs <- 0L
-  walk <- function(nodes, cond_kind) {
+  # Returns the kinds after `nodes`. After an if, a name's kind is the
+  # largest of its kind before the if and on each branch: either path may
+  # run.
+  walk <- function(nodes, cond_kind, kinds) {
     for (n in nodes) {
-      if (n$kind == "assign") kinds[[n$name]] <<- max(expr_kind(n$expr, kinds), cond_kind)
+      if (n$kind == "assign") kinds[[n$name]] <- max(expr_kind(n$expr, kinds), cond_kind)
       if (n$kind == "deriv") {
         k <- max(expr_kind(n$expr, kinds), cond_kind)
         derivs <<- max(derivs, k)
       }
       if (n$kind == "if") {
         ck <- max(cond_kind, if (expr_kind(n$cond, kinds) == 0L) 0L else 2L)
-        walk(n$then, ck)
-        walk(n$els, ck)
+        a <- walk(n$then, ck, kinds)
+        b <- walk(n$els, ck, kinds)
+        for (w in union(names(a), names(b))) {
+          kinds[[w]] <- max(a[w], b[w], kinds[w], na.rm = TRUE)
+        }
       }
     }
+    kinds
   }
-  walk(nodes, 0L)
+  walk(nodes, 0L, stats::setNames(rep(1L, length(states)), states))
   user_derivs <- any(vapply(nodes, function(n) n$kind == "deriv" && !isTRUE(n$st$generated), NA))
   if (has_lincmt && !user_derivs) return("closed-form")
   if (derivs <= 1L) "linear" else "general"
