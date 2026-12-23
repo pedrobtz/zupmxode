@@ -60,7 +60,11 @@ pmx_ode_subjects <- function(model, data, eta = NULL) {
   }
   eta <- model$params[model$params %in% eta]
   theta <- setdiff(model$params, c(eta, covs))
-  kind <- ifelse(model$params %in% theta, 0L, ifelse(model$params %in% eta, 1L, 2L))
+  # 0 theta, 1 eta, 2 covariate; integer even for a model with no
+  # parameters, where ifelse() would give logical(0) (#56).
+  kind <- integer(length(model$params))
+  kind[model$params %in% eta] <- 1L
+  kind[model$params %in% covs] <- 2L
   index <- vapply(seq_along(model$params), function(p) {
     name <- model$params[p]
     as.integer(switch(kind[p] + 1L, match(name, theta), match(name, eta), match(name, covs)) - 1L)

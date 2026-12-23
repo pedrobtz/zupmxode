@@ -118,3 +118,14 @@ test_that("event and solver failures are raised and warned as pmx_ode_solve() do
   expect_error(pmx_ode_subject_eval(cf, subs[[1]], c(tcl = -1, tv = 1), sigma = list(cp = add(1))),
                class = "pmx_ode_error_solver")
 })
+
+test_that("a model with no parameters is prepared and evaluates to pmx_ode_solve()'s doubles (#56)", {
+  m <- pmx_ode_model("d/dt(a) <- -0.1 * a")
+  d <- data.frame(TIME = c(0, 1, 2), AMT = c(10, 0, 0))
+  want <- pmx_ode_solve(m, d)
+  subs <- pmx_ode_subjects(m, d)
+  expect_identical(attr(subs, "theta"), character())
+  r <- pmx_ode_subject_eval(m, subs[[1]], sigma = list(a = add(1)))
+  expect_identical(r$pred, want$a)
+  expect_identical(r$time, c(1, 2))
+})
