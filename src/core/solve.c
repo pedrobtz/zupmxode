@@ -339,6 +339,7 @@ void zpx_solve_subject(const zpx_blocks *b, const zpx_solve_opts *o, zpx_record 
   if (layout(b, n, count, NULL, NULL) > arena_size) {
     res->error = ZPX_SOLVE_E_SOLVER;
     res->message = "the subject's arena is too small (a bug in zupmxode)";
+    res->cause = ZPX_CAUSE_ARENA;
     return;
   }
   layout(b, n, count, (char *) arena_mem, &A);
@@ -356,6 +357,7 @@ void zpx_solve_subject(const zpx_blocks *b, const zpx_solve_opts *o, zpx_record 
     if (A.ent[i].kind == ZPX_E_OFF && method != ZPX_M_LSODA && method != ZPX_M_DOPRI) {
       res->error = ZPX_SOLVE_E_SOLVER;
       res->message = "a compartment switched off (EVID 2 with a negative CMT) needs lsoda or dopri5";
+      res->cause = ZPX_CAUSE_METHOD;
       res->error_row = A.ent[i].rec;
       return;
     }
@@ -370,12 +372,14 @@ void zpx_solve_subject(const zpx_blocks *b, const zpx_solve_opts *o, zpx_record 
     if (!fits) {
       res->error = ZPX_SOLVE_E_SOLVER;
       res->message = "the closed form's compartments or outputs are not the model's";
+      res->cause = ZPX_CAUSE_MODEL;
       return;
     }
   }
   if (method == ZPX_M_EXPM && ny > ZPX_SOLVE_LINEAR_MAX) {
     res->error = ZPX_SOLVE_E_SOLVER;
     res->message = "too many compartments for the matrix exponential";
+    res->cause = ZPX_CAUSE_METHOD;
     return;
   }
   for (int j = 0; j < ny; j++) {
@@ -404,6 +408,7 @@ void zpx_solve_subject(const zpx_blocks *b, const zpx_solve_opts *o, zpx_record 
       if (zpx_lin_setup(&L, nc, o->lc[1], ka, k10, k12, k21, k13, k31) != ZPX_LIN_OK) {   \
         res->error = ZPX_SOLVE_E_SOLVER;                                                  \
         res->message = "a rate constant of the closed form is not a finite positive number"; \
+        res->cause = ZPX_CAUSE_MODEL;                                                     \
         res->error_row = cur;                                                             \
         return;                                                                           \
       }                                                                                   \
@@ -474,6 +479,7 @@ void zpx_solve_subject(const zpx_blocks *b, const zpx_solve_opts *o, zpx_record 
       if (st == INTEGRATE_NO_MEMORY) {
         res->error = ZPX_SOLVE_E_SOLVER;
         res->message = no_memory;
+        res->cause = ZPX_CAUSE_NO_MEMORY;
         res->error_row = e->rec;
         return;
       }
@@ -616,6 +622,7 @@ void zpx_solve_subject(const zpx_blocks *b, const zpx_solve_opts *o, zpx_record 
       if (failed == INTEGRATE_NO_MEMORY) {
         res->error = ZPX_SOLVE_E_SOLVER;
         res->message = no_memory;
+        res->cause = ZPX_CAUSE_NO_MEMORY;
         res->error_row = e->rec;
         return;
       }

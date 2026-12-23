@@ -28,9 +28,26 @@ const char *zpx_status_message(int status) {
   case ZUPMXODE_E_BUFFER: return "the buffers are shorter than the subject's observations";
   case ZUPMXODE_E_ARENA: return "the arena is for another model, or too small";
   case ZUPMXODE_E_EVENTS: return "a record breaks an event rule";
-  case ZUPMXODE_E_MODEL: return "the closed form's rate constants are not positive";
+  case ZUPMXODE_E_MODEL:
+    return "the closed form's rate constants are not positive, or its spec does not fit the model";
+  case ZUPMXODE_E_NO_MEMORY: return "out of memory: the solver could not allocate its workspace";
   default: return "unknown status";
   }
+}
+
+int zpx_eval_status(const zpx_subject_result *r) {
+  if (r->error == ZPX_SOLVE_E_EVENTS) return ZUPMXODE_E_EVENTS;
+  if (r->error != 0) {
+    switch (r->cause) {
+    case ZPX_CAUSE_NO_MEMORY: return ZUPMXODE_E_NO_MEMORY;
+    case ZPX_CAUSE_ARENA: return ZUPMXODE_E_ARENA;
+    case ZPX_CAUSE_METHOD: return ZUPMXODE_E_ARGUMENT;
+    default: return ZUPMXODE_E_MODEL;
+    }
+  }
+  if (r->failed_row >= 0) return ZUPMXODE_SOLVER_FAILED;
+  if (r->ss_unconverged > 0) return ZUPMXODE_SS_UNCONVERGED;
+  return ZUPMXODE_OK;
 }
 
 int zpx_subject_eval(const zupmxode_model *m, const zupmxode_subject *s, const double *theta,
@@ -77,8 +94,8 @@ int zpx_subject_eval(const zupmxode_model *m, const zupmxode_subject *s, const d
   zpx_solve_subject(&a->blocks, &o, a->rec, n, a->par, n, a->out, nobs, a->orow, 0, a->solve,
                     a->solve_size, &r);
   if (res != NULL) *res = r;
-  if (r.error == ZPX_SOLVE_E_EVENTS) return ZUPMXODE_E_EVENTS;
-  if (r.error != 0) return ZUPMXODE_E_MODEL;
+  int status = zpx_eval_status(&r);
+  if (status >= ZUPMXODE_E_FIRST_ERROR) return status;
 
   const double *f = a->out + (size_t) nobs * (size_t) (1 + opts->output);
   double add2 = opts->add * opts->add, prop2 = opts->prop * opts->prop;
@@ -96,9 +113,7 @@ int zpx_subject_eval(const zupmxode_model *m, const zupmxode_subject *s, const d
     default: var[i] = add2 + pv; break;
     }
   }
-  if (r.failed_row >= 0) return ZUPMXODE_SOLVER_FAILED;
-  if (r.ss_unconverged > 0) return ZUPMXODE_SS_UNCONVERGED;
-  return ZUPMXODE_OK;
+  return status;
 }
 
 static void set_blocks(zpx_blocks *b, const zpx_lowered *l, const zpx_model *m) {

@@ -42,6 +42,10 @@ int zpx_subject_eval(const zupmxode_model *m, const zupmxode_subject *s, const d
                      const double *eta, double *pred, double *var,
                      const zupmxode_eval_opts *opts, zupmxode_arena *a, zpx_subject_result *res);
 
+/* The status of a solve's report: an error's by its kind (#50), else
+ * solver failed, steady state unconverged, or ok. */
+int zpx_eval_status(const zpx_subject_result *r);
+
 /* An arena for the n subjects; borrow: use the model's own code even on
  * the interpreter tier (one thread, the model's). NULL on failure. Main
  * thread. */

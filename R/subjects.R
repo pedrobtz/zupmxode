@@ -179,7 +179,9 @@ pmx_ode_subject_eval <- function(model, subject, theta = double(), eta = double(
   if (st == 20L) {
     abort_events(subject$rows[res$error_row + 1L], res$message)
   }
-  if (st == 21L) {
+  # The closed form's rates (21) and out of memory (22) are solver errors,
+  # as pmx_ode_solve() raises them.
+  if (st == 21L || st == 22L) {
     row <- subject$rows[max(res$error_row, 0L) + 1L]
     pmx_abort("pmx_ode_error_solver", paste0("Row ", row, ": ", res$message, "."), row = row)
   }

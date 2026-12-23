@@ -460,6 +460,14 @@ How it was built (decided 2026-11-16, Stage 10; `inst/include/zupmxode.h`):
   prepared for another model, found by a fingerprint of the IR), short
   buffer, wrong or small arena, an event rule broken at these
   parameters, a closed form whose rate constants are not positive.
+  Each failure of the solve maps to its own status (decided 2026-12-23,
+  #50; they were all 21): LSODA out of memory is 22,
+  `ZUPMXODE_E_NO_MEMORY`; a timeline past the arena is 19; a method that
+  cannot take the subject (a switched-off compartment on `closed` or
+  `expm`, more compartments than `expm` takes) is 17, as a method the
+  subject does not have; the closed form's rates, or a spec that does not
+  fit the model, stay 21. The matrix exponential's failures are 1, a
+  solver failure (§8). The values are fixed; new ones are appended.
 - **One registered callable**, `zupmxode_api`, returns a versioned table
   of function pointers; the header is plain C99 and its loader,
   `zupmxode_api_load()`, compiles only where `R_ext/Rdynload.h` was

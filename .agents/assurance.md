@@ -90,6 +90,7 @@ One row per boundary the package crosses. An oracle knows the answer:
 | C API `zupmxode_subject_eval()`  | `pmx_ode_solve()` on the same model and subjects, every corpus case and output | tests/testthat/test-subject-eval.R |
 | C API `zupmxode_subject_eval()`  | the serial results, from many threads through the registered table | tests/testthat/test-subject-eval.R |
 | C API `zupmxode_subject_eval()`  | the status code of each refusal, and no R error                | tests/testthat/test-c-api.R |
+| C API `zupmxode_subject_eval()`  | each solve-failure class its own status: the closed form's rates and the matrix exponential's failure reached, out of memory and the rest by the solve's report (a failed allocation is the alloc-failure sweep's) | tests/testthat/test-c-api.R |
 | C API header                     | compiles alone as C99, `-Wall -Wextra -Wpedantic -Werror`      | tests/c/test_header.c |
 <!-- markdownlint-enable MD013 -->
 
