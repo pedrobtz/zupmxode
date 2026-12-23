@@ -31,7 +31,7 @@ is the one §4.7 describes.
 | 12 | [Assurance](#stage-12--assurance) | full | [#14](https://github.com/pedrobtz/zupmxode/issues/14) | [#39](https://github.com/pedrobtz/zupmxode/pull/39) | 2026-11-16 |
 | 13 | [Full CI](#stage-13--full-ci) | full | [#15](https://github.com/pedrobtz/zupmxode/issues/15) | [#41](https://github.com/pedrobtz/zupmxode/pull/41) | 2026-12-23 |
 | 14 | [v0.1.0 readiness](#stage-14--v010-readiness) | full | [#16](https://github.com/pedrobtz/zupmxode/issues/16) | | |
-| 15 | [Review](#stage-15--review) | full | [#17](https://github.com/pedrobtz/zupmxode/issues/17) | | 2026-12-23 |
+| 15 | [Review](#stage-15--review) | full | [#17](https://github.com/pedrobtz/zupmxode/issues/17) | [#85](https://github.com/pedrobtz/zupmxode/pull/85) | 2026-12-23 |
 
 The oracle every stage compares with, per boundary, is in
 [§7](design.md#7-the-oracle): rxode2 and mrgsolve, live when installed,
