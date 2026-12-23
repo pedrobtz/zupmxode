@@ -67,7 +67,9 @@ rxode2_only <- list(
 )
 
 abort_compile <- function(construct, st, what, alternative = NA, call = NULL) {
-  where <- if (is.na(st$line)) {
+  where <- if (is.na(st$index)) {
+    "the model"
+  } else if (is.na(st$line)) {
     paste0("statement ", st$index)
   } else {
     paste0("line ", st$line, ", column ", st$col)
@@ -303,6 +305,20 @@ lincmt_resolve <- function(assigned, st) {
     if (length(hit)) hit else NA_character_
   }
   p <- vapply(names(lincmt_names), pick, "")
+  # Each set needs its partner: a rate in without its rate out, a second
+  # peripheral compartment without the first.
+  needs <- function(key, with) {
+    if (!is.na(p[[key]]) && is.na(p[[with]])) {
+      abort_compile("linCmt()", st, paste0("linCmt() with ", p[[key]], " but no ", with),
+                    paste0(paste(lincmt_names[[with]], collapse = ", "), " assigned before linCmt()"))
+    }
+  }
+  if (is.na(p[["k"]])) {
+    needs("q", "vp"); needs("vp", "q"); needs("q2", "vp2"); needs("vp2", "q2"); needs("q2", "q")
+  } else {
+    needs("k12", "k21"); needs("k21", "k12"); needs("k13", "k31"); needs("k31", "k13")
+    needs("k13", "k12")
+  }
   if (is.na(p[["v"]])) {
     abort_compile("linCmt()", st, "linCmt() with no central volume assigned before it",
                   "v (or vc, v1) assigned before linCmt()")
@@ -726,6 +742,10 @@ compile_model <- function(model, opts = list()) {
   hoist <- !isFALSE(opts$hoist)
   dce <- !isFALSE(opts$dce)
   stmts <- model_statements(model)
+  if (!length(stmts)) {
+    abort_compile("model", list(line = NA_integer_, col = NA_integer_, index = NA_integer_),
+                  "an empty model", "d/dt(x) <- ... or linCmt()")
+  }
   nodes <- unlist_nodes(lapply(stmts, function(st) parse_stmt(st$expr, st)))
   # linCmt() expands in place, into rxode2's compartments.
   lincmt <- NULL

@@ -657,6 +657,9 @@ Stage 1):
 
 - Compile errors name the construct, its position in the model and the
   nearest supported alternative.
+  An empty model, and a statement passed to `pmx_ode_model()` without
+  braces, are compile errors of the construct `model` (2026-12-23, #59:
+  the first failed on a subscript, the second ran in the caller's frame).
 - Lowering errors, which are bugs in this package or in MIR, name the
   block and the IR instruction, and the model falls back to the
   interpreter tier with a warning if only generation failed.

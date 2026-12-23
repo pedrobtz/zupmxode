@@ -111,3 +111,30 @@ test_that("reserved names and the result's columns are refused as compartments a
   got <- pmx_ode_solve(m, pmx_ode_events(amt = 10, time = 1), c(k = 0.5))
   expect_equal(got$.y, 20 * exp(-0.5), tolerance = 1e-5)
 })
+
+test_that("an incomplete linCmt() set, an empty model and an unbraced one are compile errors (#59)", {
+  incomplete <- c(
+    "cl <- 1\nv <- 10\nq <- 2\ncp <- linCmt()",
+    "cl <- 1\nv <- 10\nq2 <- 2\nvp2 <- 30\ncp <- linCmt()",
+    "cl <- 1\nv <- 10\nq <- 2\nvp <- 20\nq2 <- 2\ncp <- linCmt()",
+    "cl <- 1\nv <- 10\nq <- 2\nvp <- 20\nvp2 <- 30\ncp <- linCmt()",
+    "cl <- 1\nv <- 10\nq <- 2\nvss <- 20\ncp <- linCmt()",
+    "k <- 1\nv <- 10\nk12 <- 2\ncp <- linCmt()",
+    "k <- 1\nv <- 10\nk21 <- 2\ncp <- linCmt()",
+    "k <- 1\nv <- 10\nk12 <- 2\nk21 <- 1\nk13 <- 2\ncp <- linCmt()",
+    "k <- 1\nv <- 10\nk13 <- 2\nk31 <- 1\ncp <- linCmt()"
+  )
+  for (text in incomplete) {
+    err <- expect_compile_error(text, "linCmt()")
+    expect_identical(err$line, 1L + lengths(regmatches(text, gregexpr("\n", text))),
+                     label = text)
+  }
+  for (empty in list("", character(), quote({}), "\n# nothing\n")) {
+    err <- expect_error(pmx_ode_model(empty), class = "pmx_ode_error_compile")
+    expect_identical(err$construct, "model")
+  }
+  expect_error(pmx_ode_model({}), class = "pmx_ode_error_compile")
+  err <- expect_error(pmx_ode_model(d/dt(x) <- -k * x), class = "pmx_ode_error_compile")
+  expect_identical(err$construct, "model")
+  expect_match(err$alternative, "{", fixed = TRUE)
+})
