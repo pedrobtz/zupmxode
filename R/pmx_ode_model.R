@@ -33,6 +33,14 @@ pmx_ode_model <- function(model, tier = "auto") {
   # variable holding either) is evaluated first. Reading `model` before
   # substitute() would evaluate the braces.
   expr <- substitute(model)
+  # A statement written without braces would be evaluated here, in the
+  # caller's frame.
+  if (is.call(expr) && is.name(expr[[1]]) &&
+        as.character(expr[[1]]) %in% c("<-", "=", "<<-", "if", "~")) {
+    abort_compile("model", list(line = NA_integer_, col = NA_integer_, index = NA_integer_),
+                  "a model statement given without braces",
+                  "pmx_ode_model({ ... }) or the model's text")
+  }
   if (!(is.call(expr) && identical(expr[[1]], as.name("{")))) expr <- model
   compiled <- compile_model(expr)
   new_compiled_model(compiled, tier)

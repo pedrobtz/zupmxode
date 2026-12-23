@@ -140,3 +140,26 @@ test_that("a reset stops an infusion, and its end then changes nothing", {
   got <- pmx_ode_solve(m, ev, c(tcl = 2, tv = 20))
   expect_equal(got$central, 50 * exp(-0.1 * c(7, 15)), tolerance = 1e-13)
 })
+
+test_that("rate constants that vary with time or a compartment have no closed form (#51)", {
+  t <- c(1, 2, 4)
+  ev <- pmx_ode_events(amt = 100, cmt = "central", time = t)
+  # cl = 1 + t, v = 10: dC/dt = -(1 + t) C / 10, C = 100 exp(-(t + t^2 / 2) / 10).
+  m <- pmx_ode_model("v <- 10\ncl <- 1 + t\ncp <- linCmt()")
+  expect_identical(m$class, "general")
+  expect_equal(pmx_ode_solve(m, ev)$central, 100 * exp(-(t + t^2 / 2) / 10),
+               tolerance = 1e-5)
+  # cl = 1 + C / 50: dC/dt = -a C - b C^2, a = 1 / 10, b = 1 / 500, whose
+  # solution is a C0 e^(-a t) / (a + b C0 (1 - e^(-a t))).
+  m <- pmx_ode_model("v <- 10\ncl <- 1 + central / 50\ncp <- linCmt()")
+  expect_identical(m$class, "general")
+  a <- 1 / 10
+  b <- 1 / 500
+  exact <- a * 100 * exp(-a * t) / (a + b * 100 * (1 - exp(-a * t)))
+  expect_equal(pmx_ode_solve(m, ev)$central, exact, tolerance = 1e-5)
+  tight <- pmx_ode_solve(with_solver(m, method = "dopri5", rtol = 1e-12, atol = 1e-14), ev)
+  expect_equal(tight$central, exact, tolerance = 1e-10)
+  # A rate that depends on a compartment is not linear: no matrix exponential.
+  expect_error(pmx_ode_method(m, "expm"), class = "pmx_ode_error_argument")
+  expect_error(pmx_ode_method(m, "closed"), class = "pmx_ode_error_argument")
+})

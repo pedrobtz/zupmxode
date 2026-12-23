@@ -179,7 +179,9 @@ parameters, states, covariates, locals and captures, and classifies the
 system:
 
 - **closed-form** when the model is a `linCmt()` call with a recognised
-  parameterisation and no ODE;
+  parameterisation and no ODE, and its rate constants are constant within
+  an interval (2026-12-23, #51: a rate constant of time or of a
+  compartment makes the equations general, and the closed form wrong);
 - **linear** when every `d/dt()` right-hand side is linear in the states
   with coefficients that depend only on parameters and covariates that
   are constant within an interval between events;
@@ -531,10 +533,25 @@ Details decided when the compiler was built (2026-11-15, Stage 3):
   and an output; every name read and never assigned is a parameter, in
   order of first use. A local read on a path that has not assigned it is
   a compile error, rather than rxode2's value from an earlier call.
+  `t`, `time`, `pi` and `id`, and names starting with the compiler's
+  `.d.`, `.lag.`, `.f.`, `.rate.`, `.dur.` and `.init.`, are refused as
+  compartments and outputs (2026-12-23, #54: a compartment `t` read the
+  time, and `id` or `time` doubled a column of the result).
 - **`linCmt()`** becomes rxode2's compartments (`depot`, `central`,
   `peripheral1`, `peripheral2`) and their equations, from the
   parameterisations §4.3 names; the model is closed-form only when it has
   no other derivative, and the general solvers solve the same equations.
+  A parameter of `linCmt()` assigned again after the call is a compile
+  error (2026-12-23, #52: the closed form reads the last value, the
+  expanded equations the value at the call, so they would differ).
+  `linCmt()` is written at the top level only, never inside an `if`
+  (2026-12-23, #53: on one path its compartments would have no
+  equations), and a `d/dt()` inside an `if` is a derivative like any other.
+  A set must be one parameterisation and complete: clearances and volumes
+  mixed with micro-constants, or a rate without its partner (`q` without
+  `vp`, `k12` without `k21`, a third compartment without the second), is
+  a compile error (2026-12-23, #59, #60: one name was silently ignored, or
+  the generator failed).
 - **`pre`** holds lags, bioavailabilities, rates, durations and initial
   amounts, which may depend on parameters and covariates but not on a
   compartment or on time.
@@ -645,6 +662,9 @@ Stage 1):
 
 - Compile errors name the construct, its position in the model and the
   nearest supported alternative.
+  An empty model, and a statement passed to `pmx_ode_model()` without
+  braces, are compile errors of the construct `model` (2026-12-23, #59:
+  the first failed on a subscript, the second ran in the caller's frame).
 - Lowering errors, which are bugs in this package or in MIR, name the
   block and the IR instruction, and the model falls back to the
   interpreter tier with a warning if only generation failed.

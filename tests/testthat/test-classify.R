@@ -30,3 +30,43 @@ test_that("each rule of the classifier", {
   expect_identical(cls("cl <- 1\nv <- 2\ncp <- linCmt()\nd/dt(e) <- k * (cp - e)"), "linear")
   expect_identical(cls("cl <- 1\nv <- 2\ncp <- linCmt()\nd/dt(e) <- k * cp * e"), "general")
 })
+
+test_that("an if's branches both count toward a local's kind (#42)", {
+  # dC/dt = -C^2 from 10: C(t) = 10 / (1 + 10 t), when `a` is the state.
+  t <- c(0.5, 1, 2)
+  exact <- 10 / (1 + 10 * t)
+  ev <- pmx_ode_events(amt = 10, cmt = "central", time = t)
+  models <- list(
+    list(text = "if (flag > 0) a <- central else a <- 1\nd/dt(central) <- -a * central",
+         flag = 1),
+    list(text = "a <- central\nif (flag > 0) a <- 1\nd/dt(central) <- -a * central",
+         flag = 0)
+  )
+  for (s in models) {
+    m <- pmx_ode_model(s$text)
+    expect_identical(m$class, "general", label = s$text)
+    got <- pmx_ode_solve(m, ev, c(flag = s$flag))$central
+    expect_equal(got, exact, tolerance = 1e-5, label = s$text)
+    tight <- pmx_ode_solve(with_solver(m, method = "dopri5", rtol = 1e-12, atol = 1e-14),
+                           ev, c(flag = s$flag))$central
+    expect_equal(tight, exact, tolerance = 1e-10, label = s$text)
+  }
+})
+
+test_that("a derivative inside an if counts in a linCmt() model (#53)", {
+  m <- pmx_ode_model(paste(
+    "cl <- 1\nv <- 10\ncp <- linCmt()",
+    "if (flag > 0) {\n  d/dt(eff) <- keo * (cp - eff)\n} else {\n  d/dt(eff) <- 0\n}",
+    sep = "\n"
+  ))
+  expect_identical(m$class, "linear")
+  # cp = 10 e^(-t / 10) and eff' = keo (cp - eff) from 0.
+  t <- c(1, 2, 4)
+  keo <- 0.5
+  exact <- keo * 10 / (keo - 0.1) * (exp(-0.1 * t) - exp(-keo * t))
+  ev <- pmx_ode_events(amt = 100, cmt = "central", time = t)
+  got <- pmx_ode_solve(m, ev, c(flag = 1, keo = keo))
+  expect_equal(got$eff, exact, tolerance = 1e-10)
+  expect_equal(got$central, 100 * exp(-0.1 * t), tolerance = 1e-12)
+  expect_identical(pmx_ode_solve(m, ev, c(flag = 0, keo = keo))$eff, c(0, 0, 0))
+})
