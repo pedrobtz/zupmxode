@@ -241,6 +241,7 @@ test_that("EVID, CMT, ADDL and SS must be whole numbers in R's integer range (#4
   d <- base
   d$EVID[2] <- 2
   d$AMT[2] <- 0
+  d$II[2] <- 0 # an interval on a record that is not a dose is refused (#49)
   expect_identical(nrow(doses(d)), 0L)
   expect_identical(sched_timeline(m, d, p)$kind, c("obs", "on", "obs"))
   for (ss in c(1, 2)) {
