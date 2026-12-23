@@ -69,10 +69,13 @@ enum {
   ZPX_SCHED_E_MRATE,     /* RATE -1 and the model gives no positive rate() */
   ZPX_SCHED_E_MDUR,      /* RATE -2 and the model gives no positive dur() */
   ZPX_SCHED_E_DUR,       /* DUR negative, or given with a RATE */
-  ZPX_SCHED_E_ADDL,      /* ADDL negative, or ADDL without II > 0 */
-  ZPX_SCHED_E_II,        /* II negative or not finite */
-  ZPX_SCHED_E_SS,        /* SS not 0 to 2, on a record that is no dose, or
-                            without II > 0 for a bolus */
+  ZPX_SCHED_E_ADDL,      /* ADDL negative, without II > 0, or on a record
+                            that is no dose */
+  ZPX_SCHED_E_II,        /* II negative or not finite, or nonzero on a
+                            record that is no dose */
+  ZPX_SCHED_E_SS,        /* SS not 0 to 2, on a record that is no dose,
+                            without II > 0 for a bolus, or an infusion
+                            longer than II */
   ZPX_SCHED_E_LAGF,      /* the model's lag negative, or bioavailability
                             negative, or either not finite */
   ZPX_SCHED_E_TOO_MANY,  /* more than ZPX_SCHED_MAX_ENTRIES entries */
@@ -85,6 +88,13 @@ const char *zpx_sched_error_message(int error);
 /* How many entries the records make, or -1 with *error and *where set.
  * Checks every record; allocates nothing. */
 long zpx_sched_count(const zpx_record *rec, int n, int ncmt, int *error, int *where);
+
+/* The same count before the model's pre block has run, with each record's
+ * lag, f, mrate and mdur not yet known: the rules that read them are not
+ * checked. The count does not depend on them, so this is what arenas are
+ * sized from; it fails only where zpx_sched_count() fails at any values
+ * of them. */
+long zpx_sched_bound(const zpx_record *rec, int n, int ncmt, int *error, int *where);
 
 /* Writes the timeline into out[0..count), sorted, and returns count, or -1
  * with *error and *where. out must hold zpx_sched_count() entries. */

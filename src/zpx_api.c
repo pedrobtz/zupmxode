@@ -69,6 +69,8 @@ SEXP zpx_subject_new(SEXP model, SEXP time, SEXP evid, SEXP amt, SEXP cmt, SEXP 
                      SEXP counts, SEXP s_method, SEXP s_opts, SEXP s_lc) {
   zpx_model *m = zpx_model_get(model);
   if (m == NULL) Rf_error("the model has no code: it was saved and not restored");
+  if (zpx_ir_check_solver(&m->dims, NULL) != ZPX_IR_OK)
+    Rf_error("%s", zpx_ir_error_message(ZPX_IR_E_SHAPE));
   int n = (int) XLENGTH(time), npar = m->dims.npar;
   if (XLENGTH(kind) != npar || XLENGTH(index) != npar || TYPEOF(kind) != INTSXP ||
       TYPEOF(index) != INTSXP)
@@ -125,7 +127,7 @@ SEXP zpx_subject_new(SEXP model, SEXP time, SEXP evid, SEXP amt, SEXP cmt, SEXP 
     s->nobs += r->evid == 0;
   }
   int error, where;
-  long c = zpx_sched_count(s->rec, n, s->ny, &error, &where);
+  long c = zpx_sched_bound(s->rec, n, s->ny, &error, &where);
   s->entries = c < 0 ? 0 : c;
   s->method = INTEGER(s_method)[0];
   s->allowed = INTEGER(s_method)[1];
@@ -322,6 +324,31 @@ SEXP zpx_test_c_api(SEXP model, SEXP subject, SEXP small, SEXP s_what) {
   if (strcmp(what, "sd_nan") == 0) o.prop = NAN;
   if (strcmp(what, "method") == 0) o.method = ZUPMXODE_METHOD_CLOSED;
   if (strcmp(what, "method_range") == 0) o.method = 7;
+  if (strcmp(what, "theta_neg") == 0)
+    for (int i = 0; i < s->ntheta; i++) theta[i] = -1;
+  if (strcmp(what, "theta_inf") == 0)
+    for (int i = 0; i < s->ntheta; i++) theta[i] = INFINITY;
+  /* The status each kind of solve report maps to (#50): a failed
+   * allocation cannot be made on purpose here. */
+  static const struct {
+    const char *what;
+    int error, cause, failed_row;
+  } causes[] = {{"cause_no_memory", ZPX_SOLVE_E_SOLVER, ZPX_CAUSE_NO_MEMORY, -1},
+                {"cause_arena", ZPX_SOLVE_E_SOLVER, ZPX_CAUSE_ARENA, -1},
+                {"cause_method", ZPX_SOLVE_E_SOLVER, ZPX_CAUSE_METHOD, -1},
+                {"cause_model", ZPX_SOLVE_E_SOLVER, ZPX_CAUSE_MODEL, -1},
+                {"cause_events", ZPX_SOLVE_E_EVENTS, ZPX_CAUSE_NONE, -1},
+                {"cause_failed", ZPX_SOLVE_OK, ZPX_CAUSE_NONE, 0}};
+  for (size_t k = 0; k < sizeof(causes) / sizeof(causes[0]); k++) {
+    if (strcmp(what, causes[k].what) != 0) continue;
+    zpx_subject_result r;
+    memset(&r, 0, sizeof(r));
+    r.error = causes[k].error;
+    r.cause = causes[k].cause;
+    r.failed_row = causes[k].failed_row;
+    UNPROTECT(1);
+    return Rf_ScalarInteger(zpx_eval_status(&r));
+  }
   int st;
   if (strcmp(what, "null") == 0) {
     st = A->subject_eval(mm, s, theta, eta, NULL, var, &o, a);

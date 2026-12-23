@@ -105,3 +105,31 @@ test_that("pmx_ode_subjects() and pmx_ode_subject_eval() refuse bad arguments", 
   expect_identical(attr(sc, "theta"), c("tcl", "tv", "tka"))
   expect_identical(attr(sc, "eta"), character())
 })
+
+test_that("each solve failure has its own status code (#50)", {
+  # Before #50 every failure of the solve was ZUPMXODE_E_MODEL (21), out
+  # of memory included, so an estimator could not tell it from a model
+  # whose rate constants are not positive.
+  ms <- thread_models()
+  sub <- function(m) pmx_ode_subjects(m, population_events(1))[[1]]
+  # The closed form's rates: cl = theta (-1 here) is not positive.
+  closed <- sub(ms$closed)
+  expect_identical(test_c_api(ms$closed, closed, closed, "theta_neg"), 21L)
+  # The matrix exponential's matrix not finite (theta Inf) is a solver
+  # failure of the subject, NaN from there (#46).
+  linear <- sub(ms$linear)
+  expect_identical(test_c_api(ms$linear, linear, linear, "theta_inf"), 1L)
+  # A failed allocation cannot be made here: each failure class is mapped
+  # to its status as the solve reports it. LSODA's workspace is out of
+  # memory (22), a timeline past the arena the arena's (19), a method
+  # the subject cannot take a bad argument (17), the closed form's spec
+  # or rates the model's (21).
+  general <- sub(ms$general)
+  want <- c(cause_no_memory = 22L, cause_arena = 19L, cause_method = 17L, cause_model = 21L,
+            cause_events = 20L, cause_failed = 1L)
+  for (what in names(want)) {
+    expect_identical(test_c_api(ms$general, general, general, what), want[[what]], label = what)
+  }
+  msgs <- vapply(c(0:2, 16:22), function(s) .Call(zpx_status_message_r, s), "")
+  expect_false(anyDuplicated(msgs) > 0)
+})

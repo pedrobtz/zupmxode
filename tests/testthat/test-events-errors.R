@@ -264,3 +264,31 @@ test_that("pmx_ode_events() refuses ADDL, SS and CMT that are not whole numbers 
   expect_identical(pmx_ode_events(amt = 1, ii = 12, ss = 2)$SS, 2L)
   expect_identical(pmx_ode_events(amt = 1, cmt = 2)$CMT, 2)
 })
+
+test_that("ADDL and II on a record that is not a dose are refused at its row (#49)", {
+  # Accepted and ignored before #49: the additional doses an observation
+  # asks for never happen.
+  cases <- list(
+    list(EVID = c(1, 0), ADDL = c(0, 3), II = c(0, 12), rule = "ADDL"),
+    list(EVID = c(1, 0), II = c(0, 12), rule = "II"),
+    list(EVID = c(1, 2), II = c(0, 12), rule = "II"),
+    list(EVID = c(1, 3), ADDL = c(0, 1), II = c(0, 12), rule = "ADDL")
+  )
+  for (cs in cases) {
+    rule <- cs$rule
+    cs$rule <- NULL
+    d <- c(list(TIME = c(0, 1), AMT = c(100, 0), CMT = 2), cs)
+    err <- do.call(bad, d)
+    expect_identical(err$row, 2L, label = rule)
+    expect_match(err$rule, rule, fixed = TRUE, label = rule)
+  }
+  # The same rule on every solver, at the table's row.
+  m <- pmx_ode_model("d/dt(central) <- -k * central")
+  ev <- data.frame(ID = 1, TIME = c(0, 1, 2), EVID = c(1, 0, 0), AMT = c(100, 0, 0),
+                   CMT = 1, II = c(0, 0, 12), ADDL = c(0, 0, 3))
+  for (meth in c("expm", "lsoda", "dopri5")) {
+    err <- expect_error(pmx_ode_solve(pmx_ode_method(m, meth), ev, c(k = 0.1)),
+                        class = "pmx_ode_error_events")
+    expect_identical(err$row, 3L, label = meth)
+  }
+})

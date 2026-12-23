@@ -46,7 +46,10 @@ enum zupmxode_status {
   ZUPMXODE_E_BUFFER = 18,   /* opts->n_pred is below the subject's observations */
   ZUPMXODE_E_ARENA = 19,    /* the arena is for another model, or too small */
   ZUPMXODE_E_EVENTS = 20,   /* a record breaks an event rule at these parameters */
-  ZUPMXODE_E_MODEL = 21     /* the closed form's rate constants are not positive */
+  ZUPMXODE_E_MODEL = 21,    /* the closed form's rate constants are not
+                               positive, or its spec does not fit the model */
+  ZUPMXODE_E_NO_MEMORY = 22 /* out of memory: LSODA, the one solver that
+                               allocates, could not get its workspace */
 };
 
 /* Residual error models (design D19), each sd a standard deviation,

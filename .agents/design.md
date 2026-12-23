@@ -221,6 +221,23 @@ count: 10^6 instructions and 65,536 registers per block, 65,536 states,
 parameters, work slots and outputs, 10^6 constants. A saved IR is
 verified again before it is lowered.
 
+**The solver's shape** (decided 2026-12-23, #45, #69). The verifier
+bounds each block's stores by the block's own `nout`, but the solver
+sizes the buffers it passes from `ny` and `nwork`: `pre` writes 5 values
+per state, `rhs` one derivative per state, `ivl` into `work` itself, and
+`err` never runs. So an IR that verified could write past them. Every
+entry that solves (`pmx_ode_solve()`, `pmx_ode_subjects()`, and the C
+API's arenas) first asks `zpx_ir_check_solver()` in `src/core/ir.c` for
+`pre`'s `nout` = 5 × `ny`, `rhs`'s = `ny`, `ivl`'s ≤ `nwork` and `err`'s =
+0, and refuses anything else as `pmx_ode_error_ir` naming the block.
+The check is apart from the verifier, not inside `zpx_model_new`,
+because IR that is only evaluated block by block (the tests' hand-built
+models, `model_eval()`) need not have the solver's shape. For the same
+reason R's copies of the names (`states`, `params`, `captures`) must have
+the lengths the header declares before a solve. The closed form's spec
+must fit too: its compartments within `ny` and its capture indices within
+`post`'s outputs, checked in `src/core/solve.c` before either is read.
+
 **The math table's values** (decided 2026-11-15). At poles, infinities,
 NaN and zero each function gives what R gives, since those are the values
 a model written for rxode2 sees; `^` follows R's rules (a zero base has
@@ -289,7 +306,11 @@ How the general solvers run (2026-11-16, Stage 6): each interval between
 timeline entries is integrated afresh, so a dose, an infusion's start or
 end, a reset or a parameter change is never stepped across; a run of
 observations with nothing between them is one Dormand–Prince integration
-read by its dense output. A switched-off compartment is emptied and its
+read by its dense output, as long as every record whose parameters govern
+an interval of the run, the first of them included, has the parameters
+the integration started with (2026-12-23, #44: the first was not
+compared, so a covariate going A, B, A ran B's interval at A). A
+switched-off compartment is emptied and its
 derivative held at 0 until a dose turns it on. Steady state is repeated
 dosing from empty until the state before a dose moves by less than
 `ss_tol` (1e-8 relative, with `atol`), at most `ss_cap` (1000) intervals,
@@ -441,6 +462,14 @@ How it was built (decided 2026-11-16, Stage 10; `inst/include/zupmxode.h`):
   prepared for another model, found by a fingerprint of the IR), short
   buffer, wrong or small arena, an event rule broken at these
   parameters, a closed form whose rate constants are not positive.
+  Each failure of the solve maps to its own status (decided 2026-12-23,
+  #50; they were all 21): LSODA out of memory is 22,
+  `ZUPMXODE_E_NO_MEMORY`; a timeline past the arena is 19; a method that
+  cannot take the subject (a switched-off compartment on `closed` or
+  `expm`, more compartments than `expm` takes) is 17, as a method the
+  subject does not have; the closed form's rates, or a spec that does not
+  fit the model, stay 21. The matrix exponential's failures are 1, a
+  solver failure (§8). The values are fixed; new ones are appended.
 - **One registered callable**, `zupmxode_api`, returns a versioned table
   of function pointers; the header is plain C99 and its loader,
   `zupmxode_api_load()`, compiles only where `R_ext/Rdynload.h` was
@@ -596,7 +625,16 @@ rxode2 or mrgsolve read a case otherwise.
   `SS = 1` the compartments are reset and set to the steady state just
   before a dose of that interval, with `SS = 2` that steady state is
   added to what is there, and the dose then follows. A steady-state
-  infusion with `II = 0` runs on with no end.
+  infusion with `II = 0` runs on with no end. A steady-state infusion
+  that lasts longer than its `II` (its duration after bioavailability)
+  is an error of the `SS` rule at its row (decided 2026-12-23, #43). Its
+  steady state is a sum over the infusions still running when the next
+  starts, which none of the four solvers computes: before the refusal
+  each gave its own wrong trough. Overlap is a later addition, with the
+  explicit-dose answer as its test. The rule reads the model's `f()`
+  and `dur()`, so the count that sizes arenas before `pre` has run
+  (`zpx_sched_bound()`) leaves it, and the other rules that read them,
+  to the solve.
 - **`EVID 2`** marks a time; a negative `CMT` switches that compartment
   off, a positive one on. `EVID 3` resets every compartment; `EVID 4`
   resets and doses at once.
@@ -610,6 +648,10 @@ rxode2 or mrgsolve read a case otherwise.
   each record carrying its value, so a value holds from its record until
   the next (last observation carried forward); the model's lag and
   bioavailability are taken at the dose's record.
+- **Dose columns on other records:** `AMT`, `RATE`, `DUR`, `SS`, `ADDL`
+  and `II` belong to a dose; on any other record a non-zero one is an
+  error at its row, never ignored (decided 2026-12-23, #49: `ADDL` and
+  `II` were accepted on an observation and did nothing).
 - **Limits:** one subject's timeline holds at most 10^6 entries.
 - **`ID`:** a missing `ID` (`NA` or `NaN`) is refused at its row by
   `pmx_ode_solve()`, `pmx_ode_subjects()` and `pmx_ode_sim()` alike
@@ -700,6 +742,12 @@ Stage 1):
   `ADDL` without `II`, unknown compartment).
 - Solver failures return `NA` for the subject with a warning naming the
   subject and the time, never an error that loses the other subjects.
+  The matrix exponential's two failures, a system matrix that is not
+  finite and a linear system with no steady state, are solver failures
+  too, `NA` from the record where they happen (decided 2026-12-23, #46:
+  they were errors of the whole solve). The closed form's rate constants
+  that are not positive are still an error, as `pmx_ode_solve()`
+  documents.
 - The C API returns status codes; it never calls `error()`. MIR errors
   reach this package as `zumir` status codes, never as a process exit
   (RFC 0073 D4).

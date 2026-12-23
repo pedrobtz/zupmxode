@@ -207,6 +207,9 @@ const char *zpx_ir_error_message(int error) {
   case ZPX_IR_E_OPCODE: return "an IR instruction has an unknown opcode";
   case ZPX_IR_E_OPERAND: return "an IR instruction has an operand out of range";
   case ZPX_IR_E_JUMP: return "an IR jump does not go forward within its block";
+  case ZPX_IR_E_SHAPE:
+    return "a block's output length is not the one the solver gives it "
+           "(pre 5 per state, rhs 1 per state, ivl at most the work slots, err none)";
   }
   return "unknown IR error";
 }
@@ -305,6 +308,22 @@ int zpx_ir_verify(const int32_t *code, size_t ncode, const double *consts, size_
       }
     }
   }
+  return ZPX_IR_OK;
+}
+
+int zpx_ir_check_solver(const zpx_ir *ir, int *where_block) {
+  int want[ZPX_IR_NBLOCKS];
+  if (where_block != NULL) *where_block = -1;
+  want[ZPX_PRE] = 5 * ir->ny == ir->block[ZPX_PRE].nout;
+  want[ZPX_IVL] = ir->block[ZPX_IVL].nout <= ir->nwork;
+  want[ZPX_RHS] = ir->block[ZPX_RHS].nout == ir->ny;
+  want[ZPX_POST] = 1;
+  want[ZPX_ERR] = ir->block[ZPX_ERR].nout == 0;
+  for (int b = 0; b < ZPX_IR_NBLOCKS; b++)
+    if (!want[b]) {
+      if (where_block != NULL) *where_block = b;
+      return ZPX_IR_E_SHAPE;
+    }
   return ZPX_IR_OK;
 }
 

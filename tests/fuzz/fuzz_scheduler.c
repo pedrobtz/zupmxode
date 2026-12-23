@@ -9,7 +9,8 @@
  * timeline is sorted by time, then phase, then order; it has exactly one
  * dose per dose and additional dose; every infusion that should end ends,
  * at its start plus its duration; and every entry is finite and points at
- * a real record. Records it refuses name a known error at a real row. */
+ * a real record. Records it refuses name a known error at a real row.
+ * zpx_sched_bound() counts the same wherever zpx_sched_count() accepts. */
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -60,6 +61,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
 
   int error, where;
   long count = zpx_sched_count(rec, n, ncmt, &error, &where);
+  /* The count before pre (what arenas are sized from) refuses nothing the
+   * full count accepts, and counts the same (#43). */
+  int berror, bwhere;
+  long bound = zpx_sched_bound(rec, n, ncmt, &berror, &bwhere);
+  if (count >= 0 && bound != count) abort();
   if (count < 0) {
     if (error <= ZPX_SCHED_OK || error > ZPX_SCHED_E_INTERNAL || where < 0 || where >= n)
       abort();
