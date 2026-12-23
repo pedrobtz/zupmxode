@@ -31,7 +31,7 @@ is the one §4.7 describes.
 | 12 | [Assurance](#stage-12--assurance) | full | [#14](https://github.com/pedrobtz/zupmxode/issues/14) | [#39](https://github.com/pedrobtz/zupmxode/pull/39) | 2026-11-16 |
 | 13 | [Full CI](#stage-13--full-ci) | full | [#15](https://github.com/pedrobtz/zupmxode/issues/15) | [#41](https://github.com/pedrobtz/zupmxode/pull/41) | 2026-12-23 |
 | 14 | [v0.1.0 readiness](#stage-14--v010-readiness) | full | [#16](https://github.com/pedrobtz/zupmxode/issues/16) | | |
-| 15 | [Review](#stage-15--review) | full | [#17](https://github.com/pedrobtz/zupmxode/issues/17) | | |
+| 15 | [Review](#stage-15--review) | full | [#17](https://github.com/pedrobtz/zupmxode/issues/17) | | 2026-12-23 |
 
 The oracle every stage compares with, per boundary, is in
 [§7](design.md#7-the-oracle): rxode2 and mrgsolve, live when installed,
@@ -733,6 +733,20 @@ review and a CRAN review.
   table clean, `NEWS.md` reflecting any user-visible fix, and a
   full-profile run green on the default branch, whose head becomes the
   release commit.
+
+**Done (2026-12-23).** Run before Stage 14, not after it (deviation,
+2026-12-23): the package goes to r-universe from `main`, and the version
+is set last, on the code the review left. `pkg-critical-review` on
+ef22883 ran the code, tests and style passes and one R-layer bug hunter
+as the behaviour pass. It filed #42 to #84: 4 blocking and 22 required
+findings, sub-issues of #17, all fixed in this stage's pull request, and
+17 suggestions and questions left open. `pkg-cran-review` then found the
+bundled liblsoda's authors missing from `Authors@R` and from an
+`inst/COPYRIGHTS` that ships, an export with no example, vague `@return`s,
+a 77-character title, a 3-thread test under CRAN and a README with no
+r-universe install line, all fixed. Its CRAN-only items (version,
+`Remotes:`, `cran-comments.md`) are out of scope while the package is on
+r-universe.
 
 **Design.** [§12](design.md#12-acceptance-criteria-for-v010).
 
