@@ -3,7 +3,7 @@
 Status: draft 2026-11-15. Implements [design.md](design.md); replaces the
 ten-row plan that was its §11, re-cut into one-pull-request stages with
 the lowering, the riskiest boundary, before the parser.
-Target: v0.1.0, the first CRAN release.
+Target: v0.1.0, the first release, from r-universe (D22); CRAN comes later.
 Tracking: [v0.1.0 (#1)](https://github.com/pedrobtz/zupmxode/issues/1), with
 one sub-issue per stage;
 [CRAN-submission (#18)](https://github.com/pedrobtz/zupmxode/issues/18).
@@ -707,7 +707,20 @@ with the other test gaps.
 
 - A full-profile r-actions run green on the merge commit.
 
-**Design.** [§12](design.md#12-acceptance-criteria-for-v010), D11.
+**Done (2026-12-24).** Run after Stage 15, not before it (deviation,
+2026-12-23; see Stage 15), and for an r-universe release rather than a
+CRAN submission: Q4 is settled by D22. `Version: 0.1.0` and its `NEWS.md`
+heading are set, with the entry reworded for users, and `cran-comments.md`
+is written. `spelling::spell_check_package()` was not clean: it needed
+`Language: en-US` and an `inst/WORDLIST` (names, acronyms and the field's
+terms); `urlchecker::url_check()` was clean. Not done, because only CRAN
+needs it and the r-universe build needs `Remotes:` to find `zumir`:
+`zumir` on CRAN, `Remotes:` removed, `dazdiff` out of `Suggests`, and
+`rchk`'s `github-packages` input. They move to the CRAN round with the
+submission (#18), and `cran-comments.md` says so. The package is not
+tagged or released, and `.9000` is not bumped.
+
+**Design.** [§12](design.md#12-acceptance-criteria-for-v010), D11, D22.
 
 ## Stage 15 — Review
 
@@ -761,5 +774,5 @@ r-universe.
 
 ## Blocking open questions
 
-- [Q4](design.md#15-open-questions) blocks Stage 14: CRAN or a GitHub
-  release; this roadmap assumes CRAN.
+- [Q4](design.md#15-open-questions) is settled by D22 (2026-12-24):
+  r-universe from `main`, CRAN deferred.
