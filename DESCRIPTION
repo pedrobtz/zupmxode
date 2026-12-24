@@ -1,6 +1,6 @@
 Package: zupmxode
 Title: Population Pharmacokinetic and Pharmacodynamic Simulation
-Version: 0.0.0.9000
+Version: 0.1.0
 Authors@R: c(
     person("Pedro", "Baltazar", , "pedrobtz@gmail.com", role = c("aut", "cre", "cph")),
     person("Simon", "Frost", role = c("ctb", "cph"),
@@ -32,6 +32,7 @@ Imports:
     zumir
 Config/roxygen2/version: 8.1.1
 Encoding: UTF-8
+Language: en-US
 Roxygen: list(markdown = TRUE)
 Suggests: 
     dazdiff,

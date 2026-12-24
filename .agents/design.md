@@ -960,6 +960,16 @@ decides it and the maintainer may overturn it.
   elimination rate), a matrix exponential takes over. Tested against
   200-bit superposition where superposition holds.
 
+- **D22 (M), 2026-12-24.** v0.1.0 is released through r-universe from
+  `main`, not submitted to CRAN. The maintainer decided on 2026-12-23 that
+  CRAN never blocks r-universe for any package of the portfolio, and the
+  Review stage ran first on that footing (roadmap, Stage 15). The version
+  is `0.1.0` and `cran-comments.md` is kept current, but nothing is tagged
+  or submitted. What CRAN alone needs waits for the CRAN round: `zumir` on
+  CRAN and `Remotes:` removed, and `dazdiff` out of `Suggests` unless it is
+  on CRAN (D16). `Remotes:` is what makes `zumir` resolve for a plain
+  install, so it stays until then. Answers Q4.
+
 ## 14. Later versions, in the order they are expected
 
 - **Dual-number code.** The compiler emits each block a second time over
@@ -1011,8 +1021,10 @@ decides it and the maintainer may overturn it.
   closely enough to be a benchmark row, or should the row be a
   synthetic equivalent? This RFC uses a synthetic equivalent of the
   stated size and says so.
-- **Q4.** Is v0.1.0 a CRAN submission or a GitHub release? The board's
-  `CRAN intent` for this card decides; this RFC assumes `Planned`.
+- **Q4. Decided by D22, 2026-12-24.** Is v0.1.0 a CRAN submission or a GitHub release? The board's
+  `CRAN intent` for this card decides; this RFC assumed `Planned`. Neither:
+  v0.1.0 is versioned on `main` and installed from r-universe, and the CRAN
+  submission is deferred.
 - **Q5.** Should v0.1.0 wait for zuspecial#61 and `zuspecial` on CRAN so
   the Michaelis–Menten closed form ships at release? This RFC does not
   wait; the general solver is the fallback and §14 carries the form.
