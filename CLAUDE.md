@@ -32,9 +32,11 @@ says what changes if the spike fails.
 
 ## Current state
 
-Stages 0 to 10 done (2026-11-16): models compile, solve and simulate
-populations, and estimators evaluate subjects through the C API. The
-roadmap in `.agents/roadmap.md` takes it to v0.1.0.
+v0.1.0 is versioned (Stage 14, 2026-12-24) and installed from r-universe
+from `main`; the CRAN submission is deferred (D22), so `Remotes:` stays.
+Models compile, solve and simulate populations, and estimators evaluate
+subjects through the C API. The roadmap in `.agents/roadmap.md` records
+the stages.
 
 ## Versions and dependents
 
