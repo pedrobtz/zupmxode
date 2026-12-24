@@ -71,3 +71,65 @@
 - [`pmx_ode_solve()`](https://pedrobtz.github.io/zupmxode/reference/pmx_ode_solve.md)
   reads NONMEM’s `MDV` when a table has no `EVID`: a record with no dose
   and `MDV` 1 marks a time rather than being an observation.
+
+### Fixed in the review stage
+
+- A model is classed by what every path through it computes. A local
+  assigned differently on the two branches of an `if` no longer makes a
+  nonlinear model look linear
+  ([\#42](https://github.com/pedrobtz/zupmxode/issues/42)). A `linCmt()`
+  model whose rate constants depend on time or on a compartment is
+  general, and `"closed"` and `"expm"` are refused for it
+  ([\#51](https://github.com/pedrobtz/zupmxode/issues/51)). A `d/dt()`
+  inside an `if` in a `linCmt()` model is solved
+  ([\#53](https://github.com/pedrobtz/zupmxode/issues/53)).
+- `pmx_ode_error_compile` for: a `linCmt()` parameter assigned again
+  after `linCmt()`
+  ([\#52](https://github.com/pedrobtz/zupmxode/issues/52)), `linCmt()`
+  inside an `if`
+  ([\#53](https://github.com/pedrobtz/zupmxode/issues/53)), the names
+  `t`, `time`, `pi`, `id` and the compiler’s own as compartments or
+  outputs ([\#54](https://github.com/pedrobtz/zupmxode/issues/54)),
+  incomplete `linCmt()` parameter sets, an empty model and a statement
+  passed without braces
+  ([\#59](https://github.com/pedrobtz/zupmxode/issues/59)), and
+  parameter sets that mix clearances and volumes with micro-constants
+  ([\#60](https://github.com/pedrobtz/zupmxode/issues/60)).
+- A steady-state infusion longer than its `II` is refused at its row;
+  every solver used to return a wrong trough
+  ([\#43](https://github.com/pedrobtz/zupmxode/issues/43)).
+- `"dopri5"` no longer gives wrong values when a covariate changes and
+  changes back across consecutive observations
+  ([\#44](https://github.com/pedrobtz/zupmxode/issues/44)).
+- A saved model altered so that a block writes past the buffer the
+  solver gives it, or whose names do not match its IR, is refused with
+  `pmx_ode_error_ir`
+  ([\#45](https://github.com/pedrobtz/zupmxode/issues/45),
+  [\#69](https://github.com/pedrobtz/zupmxode/issues/69)).
+- Matrix-exponential failures give `NA` for that subject with
+  `pmx_ode_warning_solver`, instead of an error that lost every subject
+  ([\#46](https://github.com/pedrobtz/zupmxode/issues/46)).
+- Event tables: factor, character, date, matrix and list columns are
+  refused rather than read as their codes
+  ([\#47](https://github.com/pedrobtz/zupmxode/issues/47)); fractional
+  or out-of-range `EVID`, `CMT`, `ADDL` and `SS` are refused rather than
+  truncated ([\#48](https://github.com/pedrobtz/zupmxode/issues/48));
+  `ADDL` and `II` on a record that is not a dose are refused
+  ([\#49](https://github.com/pedrobtz/zupmxode/issues/49)); a missing
+  `ID` is refused on every route
+  ([\#57](https://github.com/pedrobtz/zupmxode/issues/57)); a parameter
+  or a column given twice, in any case, is refused
+  ([\#58](https://github.com/pedrobtz/zupmxode/issues/58)).
+- [`pmx_ode_events()`](https://pedrobtz.github.io/zupmxode/reference/pmx_ode_events.md)
+  with no observation times returns the dose rows
+  ([\#55](https://github.com/pedrobtz/zupmxode/issues/55)).
+- [`pmx_ode_subjects()`](https://pedrobtz.github.io/zupmxode/reference/pmx_ode_subjects.md)
+  prepares a model with no parameters
+  ([\#56](https://github.com/pedrobtz/zupmxode/issues/56)), and
+  [`pmx_ode_subject_eval()`](https://pedrobtz.github.io/zupmxode/reference/pmx_ode_subject_eval.md)
+  refuses a model whose solver differs from the one the subject was
+  prepared with; `tol` must be both positive and finite, or `NULL`
+  ([\#61](https://github.com/pedrobtz/zupmxode/issues/61)).
+- The C API reports out of memory as `ZUPMXODE_E_NO_MEMORY` and gives
+  each solve failure its own status, instead of `ZUPMXODE_E_MODEL` for
+  all of them ([\#50](https://github.com/pedrobtz/zupmxode/issues/50)).

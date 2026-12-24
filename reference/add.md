@@ -22,7 +22,7 @@ lnorm(sd)
 
 ## Value
 
-An error model, for the `sigma` argument of
+An object of class `pmx_ode_resid`, for the `sigma` argument of
 [`pmx_ode_sim()`](https://pedrobtz.github.io/zupmxode/reference/pmx_ode_sim.md).
 
 ## Details

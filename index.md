@@ -16,7 +16,15 @@ where rxode2 and mrgsolve, which need one, cannot run.
 
 ## Installation
 
-zupmxode is not on CRAN yet. Install the development version with:
+zupmxode is not on CRAN. Install it from r-universe:
+
+``` r
+
+install.packages("zupmxode",
+  repos = c("https://pedrobtz.r-universe.dev", "https://cloud.r-project.org"))
+```
+
+or the development version from GitHub:
 
 ``` r
 

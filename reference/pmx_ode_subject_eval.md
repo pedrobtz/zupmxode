@@ -48,8 +48,8 @@ pmx_ode_subject_eval(
 
 - tol:
 
-  The general solvers' tolerances, `c(rtol, atol)`; `NULL` for the
-  model's.
+  The general solvers' tolerances, `c(rtol, atol)`, both positive and
+  finite; `NULL` (or `c(0, 0)`) for the model's.
 
 ## Value
 
@@ -65,8 +65,9 @@ The variance follows the error model, `f` the prediction: `add(a)` gives
 ## Errors
 
 `pmx_ode_error_argument` for arguments that do not match the subject and
-model, or a subject saved and loaded again; `pmx_ode_error_events` and
-`pmx_ode_error_solver` as for
+model, a model whose solver or tolerances differ from those the subject
+was prepared with, or a subject saved and loaded again;
+`pmx_ode_error_events` and `pmx_ode_error_solver` as for
 [`pmx_ode_solve()`](https://pedrobtz.github.io/zupmxode/reference/pmx_ode_solve.md).
 
 ## Warnings

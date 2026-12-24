@@ -89,8 +89,8 @@ in <code><a href="pmx_ode_sim.html">pmx_ode_sim()</a></code>: <code>list(cp = pr
 
 
 <dt id="arg-tol">tol<a class="anchor" aria-label="anchor" href="#arg-tol"></a></dt>
-<dd><p>The general solvers' tolerances, <code>c(rtol, atol)</code>; <code>NULL</code> for
-the model's.</p></dd>
+<dd><p>The general solvers' tolerances, <code>c(rtol, atol)</code>, both
+positive and finite; <code>NULL</code> (or <code>c(0, 0)</code>) for the model's.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -109,7 +109,8 @@ and <code>lnorm(s)</code> gives <code>s^2</code>, the variance on the log scale.
 
 
 <p><code>pmx_ode_error_argument</code> for arguments that do not match the subject
-and model, or a subject saved and loaded again; <code>pmx_ode_error_events</code>
+and model, a model whose solver or tolerances differ from those the
+subject was prepared with, or a subject saved and loaded again; <code>pmx_ode_error_events</code>
 and <code>pmx_ode_error_solver</code> as for <code><a href="pmx_ode_solve.html">pmx_ode_solve()</a></code>.</p>
     </div>
     <div class="section level2">

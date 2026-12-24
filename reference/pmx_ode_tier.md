@@ -24,8 +24,8 @@ pmx_ode_tier(model, tier)
 
 ## Value
 
-The tier, `"native"` or `"interp"`; or, given `tier`, the model on that
-tier.
+A character string, `"native"` or `"interp"`; or, given `tier`, a
+`pmx_ode_model` on that tier.
 
 ## Errors
 
@@ -33,3 +33,13 @@ tier.
 session, or when none does:
 [`zumir::zumir_tier()`](https://pedrobtz.github.io/zumir/reference/zumir_info.html)
 reports what the system allows.
+
+## Examples
+
+``` r
+m <- pmx_ode_model("d/dt(central) <- -k * central")
+pmx_ode_tier(m)
+#> [1] "native"
+pmx_ode_tier(pmx_ode_tier(m, "interp"))
+#> [1] "interp"
+```

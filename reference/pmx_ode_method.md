@@ -28,7 +28,8 @@ pmx_ode_method(model, method)
 
 ## Value
 
-The method in use, or, given `method`, the model with it.
+A character string naming the method in use, or, given `method`, a
+`pmx_ode_model` that uses it.
 
 ## Errors
 

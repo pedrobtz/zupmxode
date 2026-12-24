@@ -20,7 +20,8 @@ pmx_ode_threads(n)
 
 ## Value
 
-The current setting, or, given `n`, the one it replaces, invisibly.
+An integer: the current setting, or, given `n`, the one it replaces,
+invisibly.
 
 ## Examples
 

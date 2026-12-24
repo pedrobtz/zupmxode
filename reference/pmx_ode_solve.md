@@ -52,8 +52,10 @@ constants are not positive.
 
 `pmx_ode_warning_solver` when the solver fails for a subject: that
 subject's outputs are `NA` from where it failed, and the others are
-solved (design §8). `pmx_ode_warning_steady_state` when a steady state
-of a model with no closed form does not converge.
+solved (design §8). That includes the matrix exponential's two failures,
+a system matrix that is not finite (a parameter infinite or `NaN`) and a
+linear system with no steady state. `pmx_ode_warning_steady_state` when
+a steady state of a model with no closed form does not converge.
 
 ## Examples
 
