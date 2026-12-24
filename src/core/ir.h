@@ -136,7 +136,8 @@ enum {
   ZPX_IR_E_CONSTS,  /* the constant pool's length is not nconst */
   ZPX_IR_E_OPCODE,
   ZPX_IR_E_OPERAND, /* an operand out of its range */
-  ZPX_IR_E_JUMP     /* a jump not forward, or past the end */
+  ZPX_IR_E_JUMP,    /* a jump not forward, or past the end */
+  ZPX_IR_E_SHAPE    /* a block's nout is not the buffer the solver gives it */
 };
 
 /* Checks code[0..ncode) and consts[0..nconsts) and fills *ir. On failure
@@ -146,6 +147,17 @@ int zpx_ir_verify(const int32_t *code, size_t ncode, const double *consts, size_
                   zpx_ir *ir, int *where_block, int *where_insn);
 
 const char *zpx_ir_error_message(int error);
+
+/* The solver's contract with a verified IR (src/core/solve.c): the
+ * buffers it passes each block are sized from ny and nwork, not from the
+ * block's nout, so a model to be solved must have pre's nout 5 * ny (lag,
+ * f, rate, dur, initial amount per state), rhs's ny, ivl's at most nwork
+ * (it writes into work), and err's 0 (it is never run); post's is the
+ * number of outputs. ZPX_IR_OK or ZPX_IR_E_SHAPE with the block in
+ * *where_block. The verifier alone does not ask this: IR that is only
+ * evaluated block by block (the tests' hand-built models) need not have
+ * the solver's shape. Every entry that solves calls it (#45). */
+int zpx_ir_check_solver(const zpx_ir *ir, int *where_block);
 
 /* Evaluates one block of a verified IR, as the lowered code would: the
  * reference the tiers are compared with in the tests and the oracle of

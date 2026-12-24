@@ -339,6 +339,7 @@ void zpx_solve_subject(const zpx_blocks *b, const zpx_solve_opts *o, zpx_record 
   if (layout(b, n, count, NULL, NULL) > arena_size) {
     res->error = ZPX_SOLVE_E_SOLVER;
     res->message = "the subject's arena is too small (a bug in zupmxode)";
+    res->cause = ZPX_CAUSE_ARENA;
     return;
   }
   layout(b, n, count, (char *) arena_mem, &A);
@@ -356,13 +357,29 @@ void zpx_solve_subject(const zpx_blocks *b, const zpx_solve_opts *o, zpx_record 
     if (A.ent[i].kind == ZPX_E_OFF && method != ZPX_M_LSODA && method != ZPX_M_DOPRI) {
       res->error = ZPX_SOLVE_E_SOLVER;
       res->message = "a compartment switched off (EVID 2 with a negative CMT) needs lsoda or dopri5";
+      res->cause = ZPX_CAUSE_METHOD;
       res->error_row = A.ent[i].rec;
+      return;
+    }
+  }
+  if (method == ZPX_M_CLOSED) {
+    /* The spec comes from R's copy of the model, which a saved model
+     * altered on disk can change apart from the IR: its capture indices
+     * index cap (ncap doubles) and its compartments y (ny), so both are
+     * checked before either is read (#69). */
+    int fits = o->lc[0] >= 1 && o->lc[0] <= 3 && o->lc[0] + (o->lc[1] != 0) <= ny;
+    for (int j = 3; j < 10 && fits; j++) fits = o->lc[j] >= -1 && o->lc[j] < ncap;
+    if (!fits) {
+      res->error = ZPX_SOLVE_E_SOLVER;
+      res->message = "the closed form's compartments or outputs are not the model's";
+      res->cause = ZPX_CAUSE_MODEL;
       return;
     }
   }
   if (method == ZPX_M_EXPM && ny > ZPX_SOLVE_LINEAR_MAX) {
     res->error = ZPX_SOLVE_E_SOLVER;
     res->message = "too many compartments for the matrix exponential";
+    res->cause = ZPX_CAUSE_METHOD;
     return;
   }
   for (int j = 0; j < ny; j++) {
@@ -391,6 +408,7 @@ void zpx_solve_subject(const zpx_blocks *b, const zpx_solve_opts *o, zpx_record 
       if (zpx_lin_setup(&L, nc, o->lc[1], ka, k10, k12, k21, k13, k31) != ZPX_LIN_OK) {   \
         res->error = ZPX_SOLVE_E_SOLVER;                                                  \
         res->message = "a rate constant of the closed form is not a finite positive number"; \
+        res->cause = ZPX_CAUSE_MODEL;                                                     \
         res->error_row = cur;                                                             \
         return;                                                                           \
       }                                                                                   \
@@ -412,11 +430,13 @@ void zpx_solve_subject(const zpx_blocks *b, const zpx_solve_opts *o, zpx_record 
       if (method == ZPX_M_CLOSED) {
         zpx_lin_step(&L, e->time - t, A.y, A.r);
       } else if (method == ZPX_M_EXPM) {
+        /* A matrix that is not finite (a parameter gone infinite or NaN)
+         * is a failure of this subject from t, as LSODA's and
+         * Dormand-Prince's are: NA from here, never an error that loses
+         * the other subjects (design §8, #46). */
         if (lin_step(A.ls, e->time - t, A.y, A.r) != 0) {
-          res->error = ZPX_SOLVE_E_SOLVER;
-          res->message = "the linear system's matrix is not finite";
-          res->error_row = e->rec;
-          return;
+          st = 1;
+          reached = t;
         }
       } else {
         long last = i;
@@ -426,11 +446,15 @@ void zpx_solve_subject(const zpx_blocks *b, const zpx_solve_opts *o, zpx_record 
           while (last + 1 < count && A.ent[last + 1].kind == ZPX_E_OBS &&
                  A.ent[last + 1].rec == A.ent[last].rec + 1 && A.ent[last + 1].phase == 2)
             last++;
+          /* Extending the run to entry cut + 1 integrates (t_cut,
+           * t_cut+1] at cur's parameters, which are right only if record
+           * cut's (the ones that govern that interval) are the same:
+           * records i .. last - 1 are compared, not i + 1 .. last (#44). */
           long cut = i;
           while (cut + 1 <= last) {
             int same = 1;
             for (int p = 0; p < npar && same; p++)
-              same = par[A.ent[cut + 1].rec + par_ld * p] == par[cur + par_ld * p];
+              same = par[A.ent[cut].rec + par_ld * p] == par[cur + par_ld * p];
             if (!same) break;
             cut++;
           }
@@ -455,6 +479,7 @@ void zpx_solve_subject(const zpx_blocks *b, const zpx_solve_opts *o, zpx_record 
       if (st == INTEGRATE_NO_MEMORY) {
         res->error = ZPX_SOLVE_E_SOLVER;
         res->message = no_memory;
+        res->cause = ZPX_CAUSE_NO_MEMORY;
         res->error_row = e->rec;
         return;
       }
@@ -542,10 +567,13 @@ void zpx_solve_subject(const zpx_blocks *b, const zpx_solve_opts *o, zpx_record 
           int bad = lin_ss(A.ls, kind, e->ii, e->dur, v, A.s);
           memcpy(A.ls->c, saved, sizeof(double) * (size_t) ny);
           if (bad) {
-            res->error = ZPX_SOLVE_E_SOLVER;
-            res->message = "the linear system has no steady state";
-            res->error_row = e->rec;
-            return;
+            /* No steady state (I - exp(A II) singular, or the matrix not
+             * finite): the subject fails here, NA from this record on
+             * (design §8, #46). */
+            failed = 1;
+            res->failed_at = t;
+            res->failed_row = e->rec;
+            break;
           }
         }
         for (int j = 0; j < ny; j++) A.y[j] += A.s[j];
@@ -594,6 +622,7 @@ void zpx_solve_subject(const zpx_blocks *b, const zpx_solve_opts *o, zpx_record 
       if (failed == INTEGRATE_NO_MEMORY) {
         res->error = ZPX_SOLVE_E_SOLVER;
         res->message = no_memory;
+        res->cause = ZPX_CAUSE_NO_MEMORY;
         res->error_row = e->rec;
         return;
       }

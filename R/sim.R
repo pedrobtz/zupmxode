@@ -108,6 +108,11 @@ pmx_ode_sim <- function(
   }
   idcol <- which(toupper(names(d)) == "ID")[1]
   id <- if (is.na(idcol)) rep(1L, nrow(d)) else d[[idcol]]
+  # Refused before one subject is copied n times, as pmx_ode_solve() does (#57).
+  missing_id <- which(is.na(id))
+  if (length(missing_id)) {
+    abort_events(missing_id[1], "ID is missing")
+  }
   ids <- unique(id)
   if (!is.null(n)) {
     if (
@@ -351,7 +356,8 @@ apply_error <- function(r, f, e) {
 #' The spellings are rxode2's.
 #'
 #' @param sd The standard deviation: a single non-negative finite number.
-#' @return An error model, for the `sigma` argument of [pmx_ode_sim()].
+#' @return An object of class `pmx_ode_resid`, for the `sigma` argument of
+#'   [pmx_ode_sim()].
 #' @examples
 #' prop(0.1)
 #' add(0.5) + prop(0.1)

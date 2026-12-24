@@ -23,6 +23,9 @@ solve_options <- function(model) {
   o
 }
 
+# The options a prepared subject keeps (R/subjects.R).
+solver_tolerances <- c("rtol", "atol", "ss_tol", "ss_cap")
+
 # The solver `auto` chooses for a model, and why.
 auto_method <- function(model) {
   ny <- length(model$states)
@@ -87,8 +90,11 @@ subject_method <- function(model, opts, rec) {
 #' @section Warnings:
 #' `pmx_ode_warning_solver` when the solver fails for a subject: that
 #' subject's outputs are `NA` from where it failed, and the others are
-#' solved (design §8). `pmx_ode_warning_steady_state` when a steady state
-#' of a model with no closed form does not converge.
+#' solved (design §8). That includes the matrix exponential's two
+#' failures, a system matrix that is not finite (a parameter infinite or
+#' `NaN`) and a linear system with no steady state.
+#' `pmx_ode_warning_steady_state` when a steady state of a model with no
+#' closed form does not converge.
 #' @examples
 #' m <- pmx_ode_model({
 #'   cl <- exp(tcl); v <- exp(tv); ka <- exp(tka)
@@ -105,6 +111,11 @@ pmx_ode_solve <- function(model, events, params = double()) {
   if (!is.numeric(params) || (length(params) && is.null(names(params)))) {
     pmx_abort("pmx_ode_error_argument", "`params` must be a named numeric vector.",
               call = sys.call())
+  }
+  if (anyDuplicated(names(params))) {
+    pmx_abort("pmx_ode_error_argument", paste0(
+      "`params` names `", names(params)[anyDuplicated(names(params))], "` more than once."),
+      call = sys.call())
   }
   rec <- as_records(events, model)
   opts <- solve_options(model)
@@ -126,7 +137,7 @@ pmx_ode_solve <- function(model, events, params = double()) {
   plain <- subject_method(model, opts, list(evid = 0L, cmt = 1L))
   methods <- rep(plain, length(ids))
   if (any(off)) methods[off] <- subject_method(model, opts, list(evid = 2L, cmt = -1L))
-  res <- .Call(zpx_solve_all, model_ptr(model), model$ir$code, model$ir$consts,
+  res <- .Call(zpx_solve_all, model_solver_ptr(model), model$ir$code, model$ir$consts,
                rec$time, rec$evid, rec$amt, rec$cmt, rec$rate, rec$dur, rec$ii,
                rec$addl, rec$ss, as.integer(start), as.double(par),
                unname(method_codes[methods]),
@@ -177,8 +188,8 @@ method_codes <- c(closed = 0L, lsoda = 1L, dopri5 = 2L, expm = 3L)
 #'
 #' @param n The number of threads, a positive whole number; leave it out to
 #'   read the current setting.
-#' @return The current setting, or, given `n`, the one it replaces,
-#'   invisibly.
+#' @return An integer: the current setting, or, given `n`, the one it
+#'   replaces, invisibly.
 #' @examples
 #' old <- pmx_ode_threads(2)
 #' pmx_ode_threads()

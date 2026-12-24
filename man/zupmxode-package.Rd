@@ -4,9 +4,9 @@
 \name{zupmxode-package}
 \alias{zupmxode}
 \alias{zupmxode-package}
-\title{zupmxode: Population Pharmacokinetic and Pharmacodynamic Simulation Without a Compiler}
+\title{zupmxode: Population Pharmacokinetic and Pharmacodynamic Simulation}
 \description{
-Simulates population pharmacokinetic and pharmacodynamic models written in a subset of the 'rxode2' model language over 'NONMEM'-style event records, with no C compiler on the machine. Models are parsed in R and compiled to native code through 'MIR', or run by its interpreter where native code cannot be made. Closed-form compartment models are solved exactly, linear systems by a matrix exponential, and the rest by 'LSODA' or Dormand-Prince; subjects are solved in parallel with 'OpenMP'.
+Simulates population pharmacokinetic and pharmacodynamic models written in a subset of the 'rxode2' model language over 'NONMEM'-style event records, with no C compiler on the machine. Models are parsed in R and compiled to native code through the 'MIR' just-in-time compiler, or run by its interpreter where native code cannot be made. Closed-form compartment models are solved exactly, linear systems by the scaling and squaring matrix exponential of Higham (2005) \doi{10.1137/04061101X}, and the rest by the Livermore Solver for Ordinary Differential Equations with Automatic method switching (LSODA) of Petzold (1983) \doi{10.1137/0904010}, through the bundled 'liblsoda' library, or by the method of Dormand and Prince (1980) \doi{10.1016/0771-050X(80)90013-3}. Subjects are solved in parallel with 'OpenMP'.
 }
 \seealso{
 Useful links:
@@ -23,6 +23,16 @@ Useful links:
 Authors:
 \itemize{
   \item Pedro Baltazar \email{pedrobtz@gmail.com} [copyright holder]
+}
+
+Other contributors:
+\itemize{
+  \item Simon Frost (Author of the bundled liblsoda library, src/vendor/liblsoda/) [contributor, copyright holder]
+  \item Yu Feng (Reentrant liblsoda version, src/vendor/liblsoda/lsoda.c) [contributor]
+  \item McWilliam Cosmology Center, Carnegie Mellon University (liblsoda, src/vendor/liblsoda/lsoda.c) [copyright holder]
+  \item Heng Li (C translation of LSODA that liblsoda derives from) [contributor]
+  \item Linda Petzold (Original LSODA author) [contributor]
+  \item Alan Hindmarsh (Original LSODA author) [contributor]
 }
 
 }

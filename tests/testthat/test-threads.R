@@ -51,7 +51,7 @@ test_that("every corpus case, copied over subjects, is the same at 1 and many th
 test_that("the subjects come back in order, each its own", {
   m <- thread_models()$closed
   ev <- population_events(30, times = 12)
-  got <- with_threads(3, function() pmx_ode_solve(m, ev, c(tcl = 2, tv = 20, tka = 0.8)))
+  got <- with_threads(test_threads(), function() pmx_ode_solve(m, ev, c(tcl = 2, tv = 20, tka = 0.8)))
   expect_identical(got$id, 1:30)
   alone <- vapply(1:30, function(i) {
     pmx_ode_solve(m, ev[ev$ID == i, ], c(tcl = 2, tv = 20, tka = 0.8))$cp
@@ -75,6 +75,30 @@ test_that("an interrupt between chunks returns control, and the next solve works
   gc()
   small <- with_threads(2, function() pmx_ode_solve(m, population_events(3), p))
   expect_identical(nrow(small), 18L)
+})
+
+test_that("an interrupt on the interpreter tier's per-thread contexts, then a solve (#63)", {
+  # Per-thread interpreter contexts exist only on the interpreter tier with
+  # more than one thread (src/zpx_solve.c): the interrupt leaves them to
+  # their external pointer's finalizer, and the next solves, at 2 threads
+  # and at 1, must still give the same bits. Valgrind and ASan see the
+  # contexts' memory on this path.
+  skip_on_slow_checker()
+  skip_if_not("interp" %in% available_tiers(), "no interpreter tier here")
+  m <- pmx_ode_method(pmx_ode_tier(thread_models()$general, "interp"), "lsoda")
+  ev <- population_events(2000, times = seq(0.5, 36, by = 0.5))
+  p <- c(ka = 0.8, vmax = 10, km = 2)
+  runs <- interrupt_attempts(m, ev, p, threads = 2)
+  skip_if(is.null(runs), "the solve is too fast here to interrupt reliably")
+  expect_true(all(runs$stopped))
+  expect_true(any(runs$waited < 0.7 * runs$took), label = paste(
+    "an early stop in", paste(sprintf("%.2f/%.2f s", runs$waited, runs$took), collapse = ", ")))
+  gc()
+  small <- population_events(40)
+  two <- with_threads(2, function() pmx_ode_solve(m, small, p))
+  one <- with_threads(1, function() pmx_ode_solve(m, small, p))
+  expect_identical(nrow(two), 240L)
+  expect_identical(same_bits(two, one), TRUE)
 })
 
 test_that("pmx_ode_threads() takes a whole number of threads", {

@@ -95,3 +95,38 @@ test_that("auto takes the interpreter where native code does not run", {
   expect_identical(resolve_tier("auto"), "interp")
   expect_error(resolve_tier("native"), class = "pmx_ode_error_no_tier")
 })
+
+test_that("a native lowering failure falls back to the interpreter under auto (#67)", {
+  # MIR fails to lower only on a bug or out of memory, neither of which a
+  # test can make; the C entry's status list is mocked instead.
+  skip_if_not(all(c("native", "interp") %in% available_tiers()))
+  fail <- function(status) {
+    force(status)
+    function(code, consts, tier) {
+      if (tier == tier_codes[["native"]]) {
+        return(list(status = status, message = "mocked", block = 2L, insn = -1L))
+      }
+      .Call(zpx_model_new, code, consts, tier)
+    }
+  }
+  local_mocked_bindings(lower_call = fail("lowering"))
+  w <- NULL
+  m <- withCallingHandlers(new_model(hb_ops()$ir, "auto"),
+                           pmx_ode_warning_tier_fallback = function(cnd) {
+                             w <<- cnd
+                             invokeRestart("muffleWarning")
+                           })
+  expect_s3_class(w, "pmx_ode_warning_tier_fallback")
+  expect_identical(pmx_ode_tier(m), "interp")
+  expect_identical(model_eval(m, "rhs", par = c(2, 10))$out,
+                   model_eval(new_model(hb_ops()$ir, "interp"), "rhs", par = c(2, 10))$out)
+  # Asked for native, it is an error naming the block.
+  err <- expect_error(new_model(hb_ops()$ir, "native"), class = "pmx_ode_error_lowering")
+  expect_identical(err$block, "rhs")
+  # Out of memory is an error under auto too: the interpreter would need
+  # the same memory.
+  local_mocked_bindings(lower_call = fail("no_memory"))
+  expect_error(new_model(hb_ops()$ir, "auto"), class = "pmx_ode_error_lowering")
+  local_mocked_bindings(lower_call = fail("api"))
+  expect_error(new_model(hb_ops()$ir, "auto"), class = "pmx_ode_error_lowering")
+})

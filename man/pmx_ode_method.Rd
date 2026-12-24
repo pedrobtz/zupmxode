@@ -14,7 +14,8 @@ models only), \code{"expm"} (closed-form or linear models of up to 20
 compartments), \code{"lsoda"} or \code{"dopri5"} (Dormand-Prince 5(4)).}
 }
 \value{
-The method in use, or, given \code{method}, the model with it.
+A character string naming the method in use, or, given \code{method},
+a \code{pmx_ode_model} that uses it.
 }
 \description{
 Every model has a default solver, the most specific its class allows

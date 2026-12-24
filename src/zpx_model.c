@@ -128,6 +128,18 @@ static zpx_model *model_get(SEXP x) { return zpx_model_get(x); }
 
 SEXP zpx_model_valid(SEXP x) { return Rf_ScalarLogical(model_get(x) != NULL); }
 
+/* Whether the model's blocks have the shape the solver needs (#45): the
+ * verifier's status list, "ok" or "ir" naming the block. R/model.R raises
+ * pmx_ode_error_ir from it before a solve or a prepared subject; the
+ * solving entries check it again themselves. */
+SEXP zpx_model_check_solver(SEXP x) {
+  zpx_model *m = model_get(x);
+  if (m == NULL) Rf_error("the model has no code: it was saved and not restored");
+  int block;
+  int e = zpx_ir_check_solver(&m->dims, &block);
+  return status_list(e == ZPX_IR_OK ? "ok" : "ir", zpx_ir_error_message(e), block, -1);
+}
+
 SEXP zpx_model_tier(SEXP x) {
   zpx_model *m = model_get(x);
   return Rf_ScalarInteger(m == NULL ? NA_INTEGER : m->lowered.tier);

@@ -59,6 +59,13 @@ seeds <- list(one_cpt = hb_one_cpt()$ir, branches = hb_branches()$ir,
               math_tails = ir_asm(list(rhs = math_tails), nout = c(rhs = 1)),
               pow_tails = ir_asm(list(rhs = pow_tails), nout = c(rhs = 1)),
               ops_all = ops_all)
+# A compiled model, which has the solver's shape, and a copy whose rhs
+# declares 20 outputs for its one state, which does not (#45).
+compiled <- pmx_ode_model("d/dt(central) <- -k * central")$ir
+seeds$solver_shape <- compiled
+misshaped <- compiled
+misshaped$code[6L + 3L * (rhs_at - 1L) + 2L] <- 20L
+seeds$solver_misshaped <- misshaped
 # Refusals, each a copy of ops_all with one word broken: a count in the
 # header, a block's register count, an opcode, and a jump backwards.
 for (k in names(refusals)) {
@@ -96,6 +103,11 @@ sched_seeds <- list(
                    record(1, 1, 100, 2, rate = -2, mdur = 3, chain = 1), record(1, 1, 60, 1, dur = 2, chain = 1)),
   steady = list(2, record(0, 1, 100, 1, ii = 12, ss = 1), record(6, 1, 50, 2, rate = 10, ss = 2, ii = 12),
                 record(1, 1, 0, 2, rate = 5, ss = 1, chain = 1)),
+  # A steady-state infusion longer than II, refused (#43), and one as long.
+  ss_overlap = list(1, record(0, 1, 100, 1, rate = 10, ii = 5, ss = 1),
+                    record(0, 1, 50, 1, rate = 10, ii = 5, ss = 1, chain = 1)),
+  # ADDL and II on an observation, refused (#49).
+  nondose_addl = list(1, record(0, 1, 100, 1), record(1, 0, ii = 3, addl = 2, chain = 1)),
   resets = list(3, record(0, 1, 100, 1), record(5, 3, cmt = 0), record(6, 4, 30, 2), record(7, 2, cmt = -3),
                 record(8, 2, cmt = 3), record(9, 2, cmt = 0))
 )

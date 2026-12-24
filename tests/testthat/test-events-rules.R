@@ -134,3 +134,28 @@ test_that("pmx_ode_events() builds the table a person would write", {
   expect_identical(e2$TIME, c(0, 6, 12))
   expect_identical(e2$RATE, c(0, 0, 10))
 })
+
+test_that("pmx_ode_events() with no observation times returns the dose rows alone (#55)", {
+  # The oracle: the same call with one observation time, that row dropped.
+  calls <- list(
+    list(amt = 100),
+    list(amt = 100, cmt = "depot", ii = 24, addl = 6),
+    list(amt = c(100, 50), dose_time = c(0, 12), rate = c(0, 10))
+  )
+  for (args in calls) {
+    got <- do.call(pmx_ode_events, args)
+    with_obs <- do.call(pmx_ode_events, c(args, list(time = 1e6)))
+    want <- with_obs[with_obs$EVID == 1L, , drop = FALSE]
+    rownames(want) <- NULL
+    expect_identical(got, want)
+  }
+  none <- pmx_ode_events()
+  expect_s3_class(none, "pmx_ode_events")
+  expect_identical(nrow(none), 0L)
+  expect_identical(names(none), names(pmx_ode_events(amt = 1)))
+  # And the one dose as a person would write it.
+  by_hand <- data.frame(ID = 1L, TIME = 0, EVID = 1L, AMT = 100, CMT = 1L, RATE = 0,
+                        DUR = 0, II = 0, ADDL = 0L, SS = 0L)
+  expect_identical(pmx_ode_events(amt = 100),
+                   structure(by_hand, class = c("pmx_ode_events", "data.frame")))
+})

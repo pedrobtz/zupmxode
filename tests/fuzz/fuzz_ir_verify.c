@@ -8,8 +8,11 @@
  * reads and writes only inside the arrays its header declares. So every
  * accepted IR is evaluated, every block, with each array allocated at
  * exactly its declared length (ASan reports any access outside), twice,
- * and the two evaluations must agree bit for bit. A refused IR must name a
- * known error. */
+ * and the two evaluations must agree bit for bit. An accepted IR with the
+ * solver's shape (zpx_ir_check_solver(), #45) is evaluated again with each
+ * block's output at the length src/core/solve.c gives it: pre 5 * ny, rhs
+ * ny, ivl into work itself, post its nout, err nothing. A refused IR must
+ * name a known error. */
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -66,6 +69,23 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
       free(w1);
       free(w2);
       free(regs);
+    }
+    if (zpx_ir_check_solver(&ir, &block) == ZPX_IR_OK) {
+      for (int b = 0; b < ZPX_IR_NBLOCKS; b++) {
+        int len = b == ZPX_PRE    ? 5 * ir.ny
+                  : b == ZPX_RHS  ? ir.ny
+                  : b == ZPX_POST ? ir.block[b].nout
+                                  : 0;
+        double *w = alloc_doubles(ir.nwork, 2);
+        double *out = b == ZPX_IVL ? w : alloc_doubles(len, 0);
+        double *regs = alloc_doubles(ir.block[b].nreg, 0);
+        zpx_ir_eval(&ir, b, 0.5, y, out, par, w, regs);
+        if (out != w) free(out);
+        free(w);
+        free(regs);
+      }
+    } else if (block < 0 || block >= ZPX_IR_NBLOCKS) {
+      abort();
     }
     free(y);
     free(par);

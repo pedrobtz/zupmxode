@@ -16,10 +16,12 @@ const char *zpx_sched_error_message(int error) {
   case ZPX_SCHED_E_MRATE: return "RATE is -1 but the model's rate() for the compartment is not > 0";
   case ZPX_SCHED_E_MDUR: return "RATE is -2 but the model's dur() for the compartment is not > 0";
   case ZPX_SCHED_E_DUR: return "DUR must be >= 0, and 0 when RATE is given";
-  case ZPX_SCHED_E_ADDL: return "ADDL must be >= 0, and needs II > 0";
-  case ZPX_SCHED_E_II: return "II must be a finite interval >= 0";
+  case ZPX_SCHED_E_ADDL:
+    return "ADDL must be >= 0 on a dose, where it needs II > 0, and 0 on any other record";
+  case ZPX_SCHED_E_II: return "II must be a finite interval >= 0 on a dose and 0 on any other record";
   case ZPX_SCHED_E_SS:
-    return "SS must be 0, 1 or 2, only on a dose, and needs II > 0 unless the dose is an infusion";
+    return "SS must be 0, 1 or 2, only on a dose, needs II > 0 unless the dose is an infusion, "
+           "and a steady-state infusion must last no longer than II";
   case ZPX_SCHED_E_LAGF:
     return "the model's lag and bioavailability for the compartment must be finite and >= 0";
   case ZPX_SCHED_E_TOO_MANY: return "the records make more timeline entries than the limit";
@@ -60,8 +62,10 @@ static int infusion(const zpx_record *r, double *rate, double *dur) {
   return 0;
 }
 
-/* Checks one record; the error, or 0. */
-static int check(const zpx_record *r, double prev_time, int ncmt) {
+/* Checks one record; the error, or 0. With pre 0 the record's lag, f,
+ * mrate and mdur are placeholders, so the rules that read them are not
+ * checked (zpx_sched_bound()). */
+static int check(const zpx_record *r, double prev_time, int ncmt, int pre) {
   if (!isfinite(r->time) || r->time < prev_time) return ZPX_SCHED_E_TIME;
   if (r->evid < 0 || r->evid > 4) return ZPX_SCHED_E_EVID;
   int dose = is_dose(r->evid);
@@ -76,7 +80,7 @@ static int check(const zpx_record *r, double prev_time, int ncmt) {
     return ZPX_SCHED_E_DUR;
   if (!isfinite(r->ii) || r->ii < 0) return ZPX_SCHED_E_II;
   if (r->addl < 0 || (r->addl > 0 && !(r->ii > 0))) return ZPX_SCHED_E_ADDL;
-  if (dose) {
+  if (dose && pre) {
     if (!isfinite(r->lag) || r->lag < 0 || !isfinite(r->f) || r->f < 0) return ZPX_SCHED_E_LAGF;
     if (r->rate == -1 && !(isfinite(r->mrate) && r->mrate > 0)) return ZPX_SCHED_E_MRATE;
     if (r->rate == -2 && !(isfinite(r->mdur) && r->mdur > 0)) return ZPX_SCHED_E_MDUR;
@@ -86,7 +90,17 @@ static int check(const zpx_record *r, double prev_time, int ncmt) {
     double rate, dur;
     int inf = infusion(r, &rate, &dur);
     if (!(r->ii > 0) && !inf) return ZPX_SCHED_E_SS;
+    /* An infusion longer than its interval overlaps the next one: the
+     * steady state is a sum over the infusions still running, which no
+     * solver here computes (linear.h assumes dur <= ii). Refused, with
+     * the duration after bioavailability (#43, design §6.2). */
+    if (pre && inf && r->ii > 0 && dur > r->ii) return ZPX_SCHED_E_SS;
   }
+  /* ADDL and II mean nothing on a record that is not a dose: refused, as
+   * AMT, RATE, DUR and SS are, rather than ignored (#49). After SS, so an
+   * observation with SS and II is still the SS rule's. */
+  if (!dose && r->addl != 0) return ZPX_SCHED_E_ADDL;
+  if (!dose && r->ii != 0) return ZPX_SCHED_E_II;
   return ZPX_SCHED_OK;
 }
 
@@ -102,12 +116,12 @@ static long entries(const zpx_record *r) {
   return n + (long) r->addl * per;
 }
 
-long zpx_sched_count(const zpx_record *rec, int n, int ncmt, int *error, int *where) {
+static long count(const zpx_record *rec, int n, int ncmt, int pre, int *error, int *where) {
   long total = 0;
   *error = ZPX_SCHED_OK;
   *where = -1;
   for (int i = 0; i < n; i++) {
-    int e = check(&rec[i], i > 0 ? rec[i - 1].time : -INFINITY, ncmt);
+    int e = check(&rec[i], i > 0 ? rec[i - 1].time : -INFINITY, ncmt, pre);
     if (e == ZPX_SCHED_OK && rec[i].addl > ZPX_SCHED_MAX_ENTRIES) e = ZPX_SCHED_E_TOO_MANY;
     if (e != ZPX_SCHED_OK) {
       *error = e;
@@ -122,6 +136,14 @@ long zpx_sched_count(const zpx_record *rec, int n, int ncmt, int *error, int *wh
     }
   }
   return total;
+}
+
+long zpx_sched_count(const zpx_record *rec, int n, int ncmt, int *error, int *where) {
+  return count(rec, n, ncmt, 1, error, where);
+}
+
+long zpx_sched_bound(const zpx_record *rec, int n, int ncmt, int *error, int *where) {
+  return count(rec, n, ncmt, 0, error, where);
 }
 
 static int cmp_entry(const void *a, const void *b) {

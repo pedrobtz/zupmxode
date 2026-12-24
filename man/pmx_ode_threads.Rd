@@ -11,8 +11,8 @@ pmx_ode_threads(n)
 read the current setting.}
 }
 \value{
-The current setting, or, given \code{n}, the one it replaces,
-invisibly.
+An integer: the current setting, or, given \code{n}, the one it
+replaces, invisibly.
 }
 \description{
 Subjects are independent and are solved in parallel with OpenMP (design

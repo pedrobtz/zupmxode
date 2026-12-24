@@ -53,3 +53,42 @@
 * `pmx_ode_solve()` reads NONMEM's `MDV` when a table has no `EVID`: a
   record with no dose and `MDV` 1 marks a time rather than being an
   observation.
+
+## Fixed in the review stage
+
+* A model is classed by what every path through it computes. A local
+  assigned differently on the two branches of an `if` no longer makes a
+  nonlinear model look linear (#42). A `linCmt()` model whose rate
+  constants depend on time or on a compartment is general, and `"closed"`
+  and `"expm"` are refused for it (#51). A `d/dt()` inside an `if` in a
+  `linCmt()` model is solved (#53).
+* `pmx_ode_error_compile` for: a `linCmt()` parameter assigned again after
+  `linCmt()` (#52), `linCmt()` inside an `if` (#53), the names `t`, `time`,
+  `pi`, `id` and the compiler's own as compartments or outputs (#54),
+  incomplete `linCmt()` parameter sets, an empty model and a statement
+  passed without braces (#59), and parameter sets that mix clearances and
+  volumes with micro-constants (#60).
+* A steady-state infusion longer than its `II` is refused at its row; every
+  solver used to return a wrong trough (#43).
+* `"dopri5"` no longer gives wrong values when a covariate changes and
+  changes back across consecutive observations (#44).
+* A saved model altered so that a block writes past the buffer the solver
+  gives it, or whose names do not match its IR, is refused with
+  `pmx_ode_error_ir` (#45, #69).
+* Matrix-exponential failures give `NA` for that subject with
+  `pmx_ode_warning_solver`, instead of an error that lost every subject
+  (#46).
+* Event tables: factor, character, date, matrix and list columns are
+  refused rather than read as their codes (#47); fractional or out-of-range
+  `EVID`, `CMT`, `ADDL` and `SS` are refused rather than truncated (#48);
+  `ADDL` and `II` on a record that is not a dose are refused (#49); a
+  missing `ID` is refused on every route (#57); a parameter or a column
+  given twice, in any case, is refused (#58).
+* `pmx_ode_events()` with no observation times returns the dose rows (#55).
+* `pmx_ode_subjects()` prepares a model with no parameters (#56), and
+  `pmx_ode_subject_eval()` refuses a model whose solver differs from the
+  one the subject was prepared with; `tol` must be both positive and
+  finite, or `NULL` (#61).
+* The C API reports out of memory as `ZUPMXODE_E_NO_MEMORY` and gives each
+  solve failure its own status, instead of `ZUPMXODE_E_MODEL` for all of
+  them (#50).

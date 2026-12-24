@@ -41,6 +41,10 @@ jobs:
       # Inverted, because `cond && 0 || 10` is always 10: an expression
       # treats 0 as false.
       test-timeout-minutes: ${{ (github.event_name != 'schedule' && github.event_name != 'workflow_dispatch') && 10 || 0 }}
+      # 800, not the default 500, by the maintainer's decision of 2026-12-23:
+      # with Stage 15's review tests the suite took 568 s at 500, past the
+      # 10-minute budget. The scheduled and dispatched step 100 is unchanged.
+      quick-step: 800
       timeout-minutes: 240
 
   # A scheduled failure otherwise notifies only whoever last edited the cron

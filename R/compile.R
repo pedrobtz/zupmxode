@@ -67,7 +67,9 @@ rxode2_only <- list(
 )
 
 abort_compile <- function(construct, st, what, alternative = NA, call = NULL) {
-  where <- if (is.na(st$line)) {
+  where <- if (is.na(st$index)) {
+    "the model"
+  } else if (is.na(st$line)) {
     paste0("statement ", st$index)
   } else {
     paste0("line ", st$line, ", column ", st$col)
@@ -102,6 +104,20 @@ special_fns <- c(alag = "lag", lag = "lag", f = "f", F = "f", rate = "rate",
 
 is_call_to <- function(e, name) is.call(e) && identical(e[[1]], as.name(name))
 
+# Names no compartment or output may take: the time and the constants the
+# language reads, the result's `id` and `time` columns, and the compiler's
+# own variables for derivatives and dosing (".d.x", ".f.x", ...).
+reserved_name <- function(name) {
+  name %in% c("t", "time", "pi", "id") ||
+    grepl("^[.](d|lag|f|rate|dur|init)[.]", name)
+}
+
+abort_reserved <- function(construct, st) {
+  abort_compile(construct, st,
+                "a reserved name (t, time, pi, id, or the compiler's .d., .lag., .f., .rate., .dur., .init.)",
+                "another name")
+}
+
 # One parsed statement as a node: assign, deriv, special, cmt or if.
 parse_stmt <- function(e, st) {
   if (is_call_to(e, "{")) {
@@ -110,6 +126,12 @@ parse_stmt <- function(e, st) {
   if (is_call_to(e, "if")) {
     then <- parse_block(e[[3]], st)
     els <- if (length(e) == 4) parse_block(e[[4]], st) else list()
+    # linCmt() expands at the top level only: below an if its equations
+    # would hold on one path, which no closed form solves.
+    if (any(vapply(c(then, els), function(n) n$kind == "lincmt", NA))) {
+      abort_compile("linCmt()", st, "linCmt() inside an if",
+                    "name <- linCmt() at the top level of the model")
+    }
     return(list(list(kind = "if", cond = check_expr(e[[2]], st), then = then,
                      els = els, st = st)))
   }
@@ -118,10 +140,7 @@ parse_stmt <- function(e, st) {
     rhs <- e[[3]]
     if (is.name(lhs)) {
       name <- as.character(lhs)
-      if (name %in% c("t", "time", "pi")) {
-        abort_compile(paste0(name, " <-"), st, "an assignment to a reserved name",
-                      "another name")
-      }
+      if (reserved_name(name)) abort_reserved(paste0(name, " <-"), st)
       if (is_call_to(rhs, "linCmt")) {
         if (length(rhs) > 1) {
           abort_compile("linCmt(...)", st, "linCmt() with arguments", "linCmt()")
@@ -135,8 +154,9 @@ parse_stmt <- function(e, st) {
     if (is_call_to(lhs, "/") && identical(lhs[[2]], as.name("d")) &&
           is_call_to(lhs[[3]], "dt") && length(lhs[[3]]) == 2 &&
           is.name(lhs[[3]][[2]])) {
-      return(list(list(kind = "deriv", state = as.character(lhs[[3]][[2]]),
-                       expr = check_expr(rhs, st), st = st)))
+      state <- as.character(lhs[[3]][[2]])
+      if (reserved_name(state)) abort_reserved(paste0("d/dt(", state, ")"), st)
+      return(list(list(kind = "deriv", state = state, expr = check_expr(rhs, st), st = st)))
     }
     if (is.call(lhs) && is.name(lhs[[1]]) && length(lhs) == 2) {
       fn <- as.character(lhs[[1]])
@@ -156,7 +176,9 @@ parse_stmt <- function(e, st) {
                   "a name, d/dt(x), x(0), alag(x), f(x), rate(x) or dur(x)")
   }
   if (is_call_to(e, "cmt") && length(e) == 2 && is.name(e[[2]])) {
-    return(list(list(kind = "cmt", state = as.character(e[[2]]), st = st)))
+    state <- as.character(e[[2]])
+    if (reserved_name(state)) abort_reserved(paste0("cmt(", state, ")"), st)
+    return(list(list(kind = "cmt", state = state, st = st)))
   }
   if (is.call(e) && is.name(e[[1]])) unsupported(as.character(e[[1]]), st)
   abort_compile(paste(deparse(e), collapse = " "), st,
@@ -283,6 +305,30 @@ lincmt_resolve <- function(assigned, st) {
     if (length(hit)) hit else NA_character_
   }
   p <- vapply(names(lincmt_names), pick, "")
+  # Clearances and volumes, or micro-constants, never both: one would be
+  # silently ignored.
+  micro_set <- stats::na.omit(p[c("k", "k12", "k21", "k13", "k31")])
+  macro_set <- stats::na.omit(p[c("cl", "q", "vp", "q2", "vp2")])
+  if (length(micro_set) && length(macro_set)) {
+    abort_compile("linCmt()", st, paste0(
+      "linCmt() with both clearances or volumes (", paste(macro_set, collapse = ", "),
+      ") and micro-constants (", paste(micro_set, collapse = ", "), ")"),
+      "one parameterisation: cl, v, q, vp, q2, vp2, or k, v, k12, k21, k13, k31")
+  }
+  # Each set needs its partner: a rate in without its rate out, a second
+  # peripheral compartment without the first.
+  needs <- function(key, with) {
+    if (!is.na(p[[key]]) && is.na(p[[with]])) {
+      abort_compile("linCmt()", st, paste0("linCmt() with ", p[[key]], " but no ", with),
+                    paste0(paste(lincmt_names[[with]], collapse = ", "), " assigned before linCmt()"))
+    }
+  }
+  if (is.na(p[["k"]])) {
+    needs("q", "vp"); needs("vp", "q"); needs("q2", "vp2"); needs("vp2", "q2"); needs("q2", "q")
+  } else {
+    needs("k12", "k21"); needs("k21", "k12"); needs("k13", "k31"); needs("k31", "k13")
+    needs("k13", "k12")
+  }
   if (is.na(p[["v"]])) {
     abort_compile("linCmt()", st, "linCmt() with no central volume assigned before it",
                   "v (or vc, v1) assigned before linCmt()")
@@ -422,26 +468,43 @@ expr_kind <- function(x, kinds) {
   )
 }
 
+# A derivative the model writes, not one linCmt() generated, at any depth.
+has_user_deriv <- function(nodes) {
+  for (n in nodes) {
+    if (n$kind == "deriv" && !isTRUE(n$st$generated)) return(TRUE)
+    if (n$kind == "if" && (has_user_deriv(n$then) || has_user_deriv(n$els))) return(TRUE)
+  }
+  FALSE
+}
+
 classify <- function(nodes, states, has_lincmt) {
-  kinds <- stats::setNames(rep(1L, length(states)), states)
   derivs <- 0L
-  walk <- function(nodes, cond_kind) {
+  # Returns the kinds after `nodes`. After an if, a name's kind is the
+  # largest of its kind before the if and on each branch: either path may
+  # run.
+  walk <- function(nodes, cond_kind, kinds) {
     for (n in nodes) {
-      if (n$kind == "assign") kinds[[n$name]] <<- max(expr_kind(n$expr, kinds), cond_kind)
+      if (n$kind == "assign") kinds[[n$name]] <- max(expr_kind(n$expr, kinds), cond_kind)
       if (n$kind == "deriv") {
         k <- max(expr_kind(n$expr, kinds), cond_kind)
         derivs <<- max(derivs, k)
       }
       if (n$kind == "if") {
         ck <- max(cond_kind, if (expr_kind(n$cond, kinds) == 0L) 0L else 2L)
-        walk(n$then, ck)
-        walk(n$els, ck)
+        a <- walk(n$then, ck, kinds)
+        b <- walk(n$els, ck, kinds)
+        for (w in union(names(a), names(b))) {
+          kinds[[w]] <- max(a[w], b[w], kinds[w], na.rm = TRUE)
+        }
       }
     }
+    kinds
   }
-  walk(nodes, 0L)
-  user_derivs <- any(vapply(nodes, function(n) n$kind == "deriv" && !isTRUE(n$st$generated), NA))
-  if (has_lincmt && !user_derivs) return("closed-form")
+  walk(nodes, 0L, stats::setNames(rep(1L, length(states)), states))
+  # Closed-form only when linCmt()'s equations are linear with constant
+  # coefficients: a rate constant that depends on time or on a compartment
+  # makes them general.
+  if (has_lincmt && !has_user_deriv(nodes) && derivs <= 1L) return("closed-form")
   if (derivs <= 1L) "linear" else "general"
 }
 
@@ -689,6 +752,10 @@ compile_model <- function(model, opts = list()) {
   hoist <- !isFALSE(opts$hoist)
   dce <- !isFALSE(opts$dce)
   stmts <- model_statements(model)
+  if (!length(stmts)) {
+    abort_compile("model", list(line = NA_integer_, col = NA_integer_, index = NA_integer_),
+                  "an empty model", "d/dt(x) <- ... or linCmt()")
+  }
   nodes <- unlist_nodes(lapply(stmts, function(st) parse_stmt(st$expr, st)))
   # linCmt() expands in place, into rxode2's compartments.
   lincmt <- NULL
@@ -702,6 +769,17 @@ compile_model <- function(model, opts = list()) {
       st$generated <- TRUE
       out <- c(out, lincmt_statements(lincmt, n$name, st))
     } else {
+      # The closed form reads linCmt()'s parameters at the end of `post`,
+      # the expanded equations at the call: a later assignment would make
+      # them differ.
+      again <- if (is.null(lincmt)) character() else
+        intersect(assigned_names(list(n)), stats::na.omit(lincmt$params))
+      if (length(again)) {
+        abort_compile(paste(again[1], "<-"), n$st,
+                      paste0("an assignment to linCmt()'s parameter `", again[1],
+                             "` after linCmt()"),
+                      paste0("one value of `", again[1], "` assigned before linCmt()"))
+      }
       out[[length(out) + 1L]] <- n
     }
   }
@@ -717,7 +795,7 @@ compile_model <- function(model, opts = list()) {
   locals <- setdiff(assigned_names(nodes), states)
   clash <- intersect(assigned_names(nodes), states)
   if (length(clash)) {
-    n <- Find(function(n) n$kind %in% c("assign") && n$name %in% clash, nodes)
+    n <- Find(function(n) clash[1] %in% assigned_names(list(n)), nodes)
     abort_compile(paste(clash[1], "<-"), n$st,
                   paste0("an assignment to the compartment `", clash[1], "`"),
                   paste0("d/dt(", clash[1], ") or ", clash[1], "(0)"))

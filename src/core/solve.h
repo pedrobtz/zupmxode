@@ -41,9 +41,19 @@ typedef struct zpx_subject_result {
   int failed_row;     /* its record, -1 if none */
   int ss_unconverged; /* steady states that hit the cap */
   int ss_row;         /* the last of them */
+  int cause;          /* with ZPX_SOLVE_E_SOLVER, which kind: ZPX_CAUSE_* */
 } zpx_subject_result;
 
 enum { ZPX_SOLVE_OK = 0, ZPX_SOLVE_E_EVENTS = 1, ZPX_SOLVE_E_SOLVER = 2 };
+
+/* What a ZPX_SOLVE_E_SOLVER error is, for the C API's statuses (#50). */
+enum {
+  ZPX_CAUSE_NONE = 0,
+  ZPX_CAUSE_NO_MEMORY = 1, /* LSODA could not allocate its workspace */
+  ZPX_CAUSE_ARENA = 2,     /* the arena is smaller than the timeline needs */
+  ZPX_CAUSE_METHOD = 3,    /* the method cannot take this subject or model */
+  ZPX_CAUSE_MODEL = 4      /* the closed form's rates or spec */
+};
 
 /* The largest linear system the matrix exponential takes. */
 #define ZPX_SOLVE_LINEAR_MAX 20

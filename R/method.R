@@ -10,7 +10,8 @@
 #' @param method `"auto"` (the default choice), `"closed"` (closed-form
 #'   models only), `"expm"` (closed-form or linear models of up to 20
 #'   compartments), `"lsoda"` or `"dopri5"` (Dormand-Prince 5(4)).
-#' @return The method in use, or, given `method`, the model with it.
+#' @return A character string naming the method in use, or, given `method`,
+#'   a `pmx_ode_model` that uses it.
 #' @section Errors:
 #' `pmx_ode_error_argument` for a method the model's class cannot take.
 #' @examples
